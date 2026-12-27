@@ -1,5 +1,5 @@
 <div align="center">
-  <img width="344" alt="sGBA logo" src="https://github.com/user-attachments/assets/cca9bb4a-8a0d-4419-a654-cccbc61d18e7" />
+  <img width="344" alt="Emulotl logo" src="https://github.com/user-attachments/assets/cca9bb4a-8a0d-4419-a654-cccbc61d18e7" />
 
   [Workshop] | [Discord] | [Contributing]
 </div>

@@ -1,0 +1,144 @@
+@using System.Threading.Tasks
+@using Emulotl.RetroAchievements
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits CategoryPage
+
+<root class="@RootClass">
+	<div class="page-title">@Title</div>
+	<div class="page-subtitle">@_summary</div>
+	<div class="page-rule top" />
+	<div class="page-rule bottom" />
+	@if ( HasCategories )
+	{
+		<div class="page-divider" />
+	}
+
+	<div class="@BodyClass">
+		@if ( HasCategories )
+		{
+			<SideTabs Labels=@Labels Selected=@Category Focused=@OnCategories Clicked=@ClickCategory />
+			<ScrollFade />
+		}
+		@if ( IsSignedOut )
+		{
+			<div class="empty-page">
+				<div class="empty-text">#achievements.signedout</div>
+				<PageButton Label="#account.link" Focused=@true Clicked=@LinkWithMouse />
+			</div>
+		}
+		else if ( !HasItems )
+		{
+			<div class="list-status">@Status</div>
+		}
+		else
+		{
+			<VirtualList @ref=Rows Items=@Shown ItemHeight=@ItemHeight class="list-rows">
+				<Item Context="item">
+					@if ( item is Achievement achievement )
+					{
+						int index = Array.IndexOf( Shown, achievement );
+						<ListRow IsLiteral=@true
+							Picture=@achievement.Badge
+							Label=@achievement.Title
+							Detail=@achievement.Description
+							Value=@achievement.DescribeProgress()
+							Focused=@(!OnCategories && index == SelectedRow)
+							Hovered=@(() => HoverRow( index ))
+							Clicked=@(() => ClickRow( index )) />
+					}
+				</Item>
+			</VirtualList>
+			<ScrollFade />
+		}
+	</div>
+
+	<AchievementDetails @ref=Details />
+</root>
+
+@code
+{
+	private const float ItemHeight = 136f;
+
+	private static readonly string[] GroupLabels =
+	[
+		"achievements.challenges",
+		"achievements.recent",
+		"achievements.close",
+		"achievements.waiting",
+		"achievements.locked",
+		"achievements.unsupported",
+		"achievements.earned"
+	];
+
+	[Parameter] public Action LinkAsked { get; set; }
+
+	public bool IsShowingDetails => Details is { IsOpen: true };
+
+	private AchievementDetails Details { get; set; }
+
+	private AchievementGroup[] _groups = [];
+	private string _summary;
+
+	private static AchievementSession Session => EmulatorComponent.Current?.Achievements;
+
+	private Achievement[] Shown => Category < _groups.Length ? _groups[Category].Achievements : [];
+	private bool IsSignedOut => !IsBusy && Session is { State: AchievementSessionState.SignedOut };
+
+	public override bool CanAccept => HasItems || IsSignedOut;
+
+	protected override int Count => Shown.Length;
+	protected override bool HasLoaded => Session is { State: AchievementSessionState.Ready };
+	protected override string Status => !IsBusy && Session is { State: AchievementSessionState.Unrecognized } ? "#achievements.unrecognized" : base.Status;
+
+	protected override async Task LoadAsync()
+	{
+		AchievementSession session = Session;
+		await session.LoadAsync();
+		_groups = session.Game is { } game ? AchievementGroup.List( game, DateTimeOffset.UtcNow.ToUnixTimeSeconds() ) : [];
+		_summary = _groups.Length > 0 ? Summarize( session.Game.Sets ) : null;
+		ShowCategories( [.. _groups.Select( group => LabelOf( group, session.Game.Sets.Count ) )] );
+	}
+
+	private static string LabelOf( AchievementGroup group, int sets )
+	{
+		string label = GroupLabels[(int)group.Kind];
+		return group.Set == null || sets == 1 ? $"#{label}" : $"{Game.Language.GetPhrase( label )} - {group.Set.Title}";
+	}
+
+	private static string Summarize( IReadOnlyList<AchievementSet> sets ) => Game.Language.GetPhrase( "achievements.summary", new()
+	{
+		{ "unlocked", sets.Sum( set => set.Unlocked ) },
+		{ "total", sets.Sum( set => set.Total ) }
+	} );
+
+	public override void Update( MenuInput input )
+	{
+		if ( IsShowingDetails )
+			Details.Update( input );
+		else
+			base.Update( input );
+	}
+
+	protected override void Activate()
+	{
+		if ( !CanAccept )
+			return;
+
+		Sound.Play( UiSound.Press );
+		if ( IsSignedOut )
+			LinkAsked();
+		else
+			Details.Open( Shown[SelectedRow] );
+	}
+
+	private void LinkWithMouse()
+	{
+		FocusInput.SetMouse();
+		Activate();
+	}
+
+	protected override int BuildHash() => HashCode.Combine( base.BuildHash(), _groups, Session?.State );
+}

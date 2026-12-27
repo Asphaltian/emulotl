@@ -105,6 +105,7 @@ public sealed partial class EmulatorComponent : Component
 		SavePlayTime();
 		_starts++;
 		StopScripts();
+		StopAchievements();
 		EmulatorCoreThread coreThread = _coreThread;
 		_coreThread = null;
 		coreThread?.End();
@@ -227,7 +228,10 @@ public sealed partial class EmulatorComponent : Component
 		AchievementManager.OnSessionStarted();
 		IsReady = true;
 		if ( NetworkManager.Current?.IsActive != true )
+		{
 			ScriptList.Resume( this );
+			BeginAchievements( core );
+		}
 		ApplyGameplayCursor();
 	}
 
@@ -295,6 +299,7 @@ public sealed partial class EmulatorComponent : Component
 		PollInput();
 		_coreThread.SetMotion( _motionSource.Sample() );
 		UpdateRumble( _coreThread.Core.Rumble );
+		Achievements?.Update();
 		RestoreAudioStreamIfNeeded();
 	}
 

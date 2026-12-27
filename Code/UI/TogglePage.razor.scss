@@ -1,14 +1,1 @@
 @import "/UI/Styles/ListPage.scss";
-
-TogglePage .list-body.divided
-{
-	align-items: stretch;
-	justify-content: flex-start;
-
-	.list-rows
-	{
-		width: 0;
-		flex-grow: 1;
-		margin: 32px 32px 32px 80px;
-	}
-}

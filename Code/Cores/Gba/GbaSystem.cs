@@ -36,6 +36,7 @@ public static class GbaSystem
 		StateMagic = GbaSerialize.Magic,
 		LibretroPlatform = "Nintendo - Game Boy Advance",
 		ReadGameCode = ReadGameCode,
+		ReadAchievementHash = RetroAchievements.RomHash.OfFile,
 		CreateCore = () => new Gba(),
 		CreatePresenter = () => [GbaVideo.CreatePresenter()],
 	};

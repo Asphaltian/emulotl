@@ -73,6 +73,7 @@ public sealed class Gb : IEmulatorCore
 	ISaveData IEmulatorCore.SaveData => Cartridge;
 	ICheatDevice IEmulatorCore.Cheats => Cheats;
 	IMemoryBus IEmulatorCore.Memory => Memory;
+	RetroAchievements.IAchievementMemory IEmulatorCore.AchievementMemory => Memory;
 
 	public void LoadRom( byte[] romData )
 	{

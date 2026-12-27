@@ -13,6 +13,7 @@ public abstract class ListPage : Panel
 
 	public bool IsOpen { get; private set; }
 	public bool HasItems => Count > 0;
+	public virtual bool CanAccept => HasItems;
 
 	protected VirtualList Rows { get; set; }
 	protected int SelectedRow { get; private set; }
@@ -23,7 +24,7 @@ public abstract class ListPage : Panel
 
 	protected string RootClass => IsOpen ? "page-root visible" : "page-root";
 	protected string Title => $"#{Topic}.title";
-	protected string Status => $"#{Topic}.{(IsBusy ? "loading" : HasLoaded ? "empty" : "failed")}";
+	protected virtual string Status => $"#{Topic}.{(IsBusy ? "loading" : HasLoaded ? "empty" : "failed")}";
 
 	protected abstract void Activate();
 

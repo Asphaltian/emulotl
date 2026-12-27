@@ -1,0 +1,22 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	<ListRow IsLiteral=@true Label=@Item.Title Detail=@Item.OwnerName Value=@InstalledLabel Focused=@Focused Hovered=@Hovered Clicked=@Clicked />
+</root>
+
+@code
+{
+	[Parameter] public Storage.QueryItem Item { get; set; }
+	[Parameter] public bool ShowInstalled { get; set; }
+	[Parameter] public bool Focused { get; set; }
+	[Parameter] public Action Hovered { get; set; }
+	[Parameter] public Action Clicked { get; set; }
+
+	private string InstalledLabel => ShowInstalled && Storage.IsSubscribed( Item.Id ) ? "#addons.installed" : null;
+
+	protected override int BuildHash() => HashCode.Combine( Item, Item.OwnerName, InstalledLabel, Focused );
+}

@@ -1,0 +1,14 @@
+@import "/UI/Styles/ListPage.scss";
+@import "/UI/Styles/Empty.scss";
+
+AchievementsPage
+{
+	.list-row { justify-content: flex-start; }
+
+	.list-row-detail
+	{
+		max-height: 62px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}

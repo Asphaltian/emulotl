@@ -81,6 +81,10 @@ public abstract class Cartridge : ISaveData
 
 	public byte ReadRom( ushort address ) => Rom[(address & BankSize - 1) + RomBank * BankSize & Rom.Length - 1];
 
+	public byte PeekRom( int offset ) => Rom[offset & Rom.Length - 1];
+
+	public byte? PeekRam( int offset ) => offset < Ram.Length ? Ram[offset] : null;
+
 	public abstract void WriteRom( ushort address, byte value );
 
 	public virtual byte ReadRam( ushort address ) => IsRamEnabled ? ReadRamBank( address, RamBank ) : Gb.Memory.ReadOpenBus();

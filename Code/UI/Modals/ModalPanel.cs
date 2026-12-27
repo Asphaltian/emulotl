@@ -58,11 +58,15 @@ public abstract class ModalPanel : PanelComponent
 		if ( Input.EscapePressed )
 		{
 			Input.EscapePressed = false;
-			OnBack();
+			OnInput( new MenuInput { Back = true } );
 			return;
 		}
 
-		MenuInput input = MenuInput.Read( _input );
+		OnInput( MenuInput.Read( _input ) );
+	}
+
+	protected virtual void OnInput( MenuInput input )
+	{
 		if ( input.Nav.Any )
 			OnNavigate( input.Nav );
 

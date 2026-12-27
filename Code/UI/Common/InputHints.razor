@@ -26,10 +26,11 @@
 {
 	private static HomeScreen Home => HomeScreen.Current;
 	private static bool DetailsOpen => DetailsModal.Current?.IsVisible == true;
+	private static bool CanAccept => !DetailsOpen && SettingsModal.Current?.CanAccept != false;
 	private static bool ModalOpen => DetailsOpen || HomeScreen.ModalOpen;
 	private static bool OnPage => HomeScreen.PageOpen || Home?.AllSoftwareOpen == true && !ModalOpen && !Home.IsAsking;
 
-	private static HintSet Hints => ModalOpen ? new( null, "#prompt.back", DetailsOpen ? null : "#prompt.ok" ) : Home?.Hints ?? default;
+	private static HintSet Hints => ModalOpen ? new( null, "#prompt.back", CanAccept ? "#prompt.ok" : null ) : Home?.Hints ?? default;
 
 	private bool IsVisible => Home.IsValid() && !FocusInput.OverlayOpen && KeyboardScreen.Current?.IsAsking != true;
 	private string RootClass => (IsVisible ? "visible" : "") + (OnPage ? " on-page" : "");

@@ -3,7 +3,7 @@
 
 @namespace Emulotl
 
-@inherits ListPage
+@inherits CategoryPage
 
 <root class="@RootClass">
 	<div class="page-title">@Title</div>
@@ -14,10 +14,10 @@
 		<div class="page-divider" />
 	}
 
-	<div class="@(HasCategories ? "page-body list-body divided" : "page-body list-body")">
+	<div class="@BodyClass">
 		@if ( HasCategories )
 		{
-			<SideTabs Labels=@_labels Counts=@_counts Selected=@_category Focused=@_onCategories Clicked=@ClickCategory />
+			<SideTabs Labels=@Labels Counts=@_counts Selected=@Category Focused=@OnCategories Clicked=@ClickCategory />
 			<ScrollFade />
 		}
 		@if ( !HasItems )
@@ -36,7 +36,7 @@
 							Label=@row.Name
 							Value=@row.Problem
 							On=@row.IsOn
-							Focused=@(!_onCategories && index == SelectedRow)
+							Focused=@(!OnCategories && index == SelectedRow)
 							Hovered=@(() => HoverRow( index ))
 							Clicked=@(() => ClickRow( index )) />
 					}
@@ -55,14 +55,10 @@
 
 	private IToggleList _list;
 	private IReadOnlyList<ToggleCategory> _categories = [];
-	private string[] _labels = [];
 	private int[] _counts = [];
-	private int _category;
-	private bool _onCategories;
 	private int _version;
 
-	private bool HasCategories => _categories.Count > 1;
-	private List<ToggleItem> Items => _category < _categories.Count ? _categories[_category].Items : [];
+	private List<ToggleItem> Items => Category < _categories.Count ? _categories[Category].Items : [];
 
 	protected override int Count => Items.Count;
 	protected override bool HasLoaded => _list != null;
@@ -71,60 +67,8 @@
 	{
 		_list = await Load();
 		_categories = _list?.Categories ?? [];
-		_labels = [.. _categories.Select( category => category.Name ?? OtherLabel )];
-		_category = 0;
-		_onCategories = HasCategories;
 		CountActive();
-		SelectFirst();
-	}
-
-	public override void Update( MenuInput input )
-	{
-		if ( !_onCategories && HasCategories && (input.Nav.Left || input.Back) )
-			FocusCategories( true );
-		else if ( !_onCategories )
-			base.Update( input );
-		else if ( input.Nav.Right || input.Accept )
-			FocusCategories( false );
-		else if ( input.Back )
-			Leave();
-		else
-			SelectCategory( _category + (input.Nav.Down ? 1 : 0) - (input.Nav.Up ? 1 : 0) + input.PageStep );
-	}
-
-	private void FocusCategories( bool onCategories )
-	{
-		_onCategories = onCategories;
-		Sound.Play( UiSound.Move );
-	}
-
-	private void SelectCategory( int category )
-	{
-		if ( category == _category || category < 0 || category >= _categories.Count )
-			return;
-
-		_category = category;
-		SelectFirst();
-		Sound.Play( UiSound.Move );
-	}
-
-	private void ClickCategory( int category )
-	{
-		FocusInput.SetMouse();
-		_onCategories = true;
-		SelectCategory( category );
-	}
-
-	private void HoverRow( int row )
-	{
-		_onCategories = false;
-		Hover( row );
-	}
-
-	private void ClickRow( int row )
-	{
-		HoverRow( row );
-		Activate();
+		ShowCategories( [.. _categories.Select( category => category.Name ?? OtherLabel )] );
 	}
 
 	private void CountActive() => _counts = [.. _categories.Select( category => category.ActiveCount )];
@@ -148,5 +92,5 @@
 		_list.Apply( EmulatorComponent.Current );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( base.BuildHash(), _list, _category, _onCategories, _version );
+	protected override int BuildHash() => HashCode.Combine( base.BuildHash(), _list, _version );
 }

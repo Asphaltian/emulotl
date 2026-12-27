@@ -1,0 +1,66 @@
+@using System.Threading.Tasks
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits ListPage
+
+<root class="@RootClass">
+	<div class="page-title">@Title</div>
+	<div class="page-subtitle">@Note</div>
+	<div class="page-rule top" />
+	<div class="page-rule bottom" />
+
+	<div class="page-body list-body">
+		@if ( IsBusy || !HasItems )
+		{
+			<div class="list-status">@Status</div>
+		}
+		else
+		{
+			<VirtualList @ref=Rows Items=@_items ItemHeight=@ItemHeight class="list-rows">
+				<Item Context="item">
+					@if ( item is Storage.QueryItem workshopItem )
+					{
+						int index = _items.IndexOf( workshopItem );
+						<WorkshopRow Item=@workshopItem ShowInstalled=@ShowInstalled Focused=@(index == SelectedRow) Hovered=@(() => Hover( index )) Clicked=@(() => Click( index )) />
+					}
+				</Item>
+			</VirtualList>
+			<ScrollFade />
+			<img class="workshop-picture" src="@_items[SelectedRow].Preview" />
+		}
+	</div>
+</root>
+
+@code
+{
+	private const float ItemHeight = 112f;
+
+	[Parameter] public string Note { get; set; }
+	[Parameter] public bool ShowInstalled { get; set; }
+	[Parameter] public Func<Task<List<Storage.QueryItem>>> Find { get; set; }
+	[Parameter] public Func<Storage.QueryItem, Task> Chosen { get; set; }
+
+	private List<Storage.QueryItem> _items;
+
+	protected override int Count => _items?.Count ?? 0;
+	protected override bool HasLoaded => _items != null;
+
+	protected override async Task LoadAsync()
+	{
+		_items = null;
+		_items = await Find();
+	}
+
+	protected override void Activate()
+	{
+		if ( IsBusy || !HasItems )
+			return;
+
+		Sound.Play( UiSound.Press );
+		_ = RunAsync( () => Chosen( _items[SelectedRow] ) );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( base.BuildHash(), _items );
+}

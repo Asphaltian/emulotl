@@ -6,11 +6,15 @@
 
 <root class="@RootClass" onmouseenter=@(() => Hovered?.Invoke()) onclick=@(() => Clicked?.Invoke())>
 	<SelectionRing Active=@ShowFocus />
+	@if ( Picture != null )
+	{
+		<img class="list-row-picture" src="@Picture" />
+	}
 	<div class="list-row-text">
 		<Label Tokenize=@(!IsLiteral) Text=@Label class="list-row-label" />
 		@if ( !string.IsNullOrEmpty( Detail ) )
 		{
-			<div class="list-row-detail">@Detail</div>
+			<Label Tokenize=@(!IsLiteral) Text=@Detail class="list-row-detail" />
 		}
 	</div>
 	@if ( !string.IsNullOrEmpty( Value ) )
@@ -33,6 +37,7 @@
 
 @code
 {
+	[Parameter] public string Picture { get; set; }
 	[Parameter] public string Label { get; set; }
 	[Parameter] public string Detail { get; set; }
 	[Parameter] public string Value { get; set; }
@@ -52,6 +57,6 @@
 	private string RootClass => "list-row" + (ShowFocus ? " focused" : "") + (Pressed ? " pressed" : "");
 
 	protected override int BuildHash() => HashCode.Combine(
-		HashCode.Combine( Label, Detail, Value, IsToggle, On, Level ),
+		HashCode.Combine( Picture, Label, Detail, Value, IsToggle, On, Level ),
 		HashCode.Combine( Mark, Focused, Pressed, FocusInput.UseGamepad ) );
 }

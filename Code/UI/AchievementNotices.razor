@@ -1,0 +1,80 @@
+@using Emulotl.RetroAchievements
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits PanelComponent
+
+<root class="@(IsPaused ? "paused" : "")">
+	<div class="@(_isShown && !IsCovered ? "notice visible" : "notice")">
+		<img class="notice-badge" src="@_notice?.Badge" />
+		<div class="notice-text">
+			<Label Tokenize=@false Text=@_notice?.Caption class="notice-caption" />
+			<Label Tokenize=@false Text=@_notice?.Text class="notice-title" />
+		</div>
+	</div>
+
+	<div class="indicators">
+		@foreach ( Achievement challenge in Challenges )
+		{
+			<img @key=@challenge.Id class="notice-badge" src="@challenge.UnlockedBadge" />
+		}
+		<div class="@(Session?.Progress != null ? "progress visible" : "progress")">
+			<img class="notice-badge" src="@_progress?.Badge" />
+			<div class="progress-text">@_progressText</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private const float ShownSeconds = 5f;
+	private const float GapSeconds = 0.3f;
+
+	private AchievementNotice _notice;
+	private Achievement _progress;
+	private string _progressText;
+	private bool _isShown;
+	private RealTimeUntil _nextChange;
+
+	private static AchievementSession Session => EmulatorComponent.Current?.Achievements;
+	private static IReadOnlyList<Achievement> Challenges => Session?.Challenges ?? [];
+	private static bool IsCovered => PauseMenu.Current?.IsPageOpen == true;
+	private static bool IsPaused => PauseMenu.Current?.IsVisible == true;
+
+	protected override void OnUpdate()
+	{
+		if ( Session is { Progress: { } progress } session )
+			(_progress, _progressText) = (progress, session.ProgressText);
+
+		if ( !_nextChange )
+			return;
+
+		if ( _isShown )
+			Hide();
+		else if ( Session != null && Session.Notices.TryDequeue( out AchievementNotice notice ) )
+			Show( notice );
+	}
+
+	private void Show( AchievementNotice notice )
+	{
+		_notice = notice;
+		_isShown = true;
+		_nextChange = ShownSeconds;
+		Sound.Play( UiSound.Notice );
+	}
+
+	private void Hide()
+	{
+		_isShown = false;
+		_nextChange = GapSeconds;
+	}
+
+	protected override int BuildHash()
+	{
+		int hash = HashCode.Combine( IsPaused, IsCovered, _isShown, _notice, _progress, _progressText, Session?.Progress );
+		for ( int i = 0; i < Challenges.Count; i++ )
+			hash = HashCode.Combine( hash, Challenges[i] );
+		return hash;
+	}
+}

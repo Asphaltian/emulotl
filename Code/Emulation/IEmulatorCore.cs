@@ -53,6 +53,8 @@ public interface IEmulatorCore
 
 	IMemoryBus Memory => null;
 
+	RetroAchievements.IAchievementMemory AchievementMemory => null;
+
 	MicrophoneInput Microphone => null;
 
 	MainThreadQueue MainThread => null;

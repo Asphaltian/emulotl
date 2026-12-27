@@ -18,6 +18,7 @@ public sealed class TextPrompt : SystemPrompt
 	public bool ShowsLength { get; init; }
 	public bool IsNumeric { get; init; }
 	public bool IsAscii { get; init; }
+	public bool IsHidden { get; init; }
 	public bool HasLines { get; init; }
 	public bool AllowsLineBreaks { get; init; }
 	public bool CanCancel { get; init; } = true;

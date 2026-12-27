@@ -28,6 +28,7 @@ public class Gba : IEmulatorCore
 	public bool VbaBugCompat { get; set; }
 
 	private readonly IVideoOutput[] _screens;
+	private readonly GbaAchievementMemory _achievementMemory;
 
 	public Gba()
 	{
@@ -45,6 +46,7 @@ public class Gba : IEmulatorCore
 		Cheats = new GbaCheats( this );
 
 		_screens = [Video];
+		_achievementMemory = new GbaAchievementMemory( this );
 	}
 
 	public SystemProfile Profile => GbaSystem.Profile;
@@ -54,6 +56,7 @@ public class Gba : IEmulatorCore
 	ISaveData IEmulatorCore.SaveData => Savedata;
 	ICheatDevice IEmulatorCore.Cheats => Cheats;
 	IMemoryBus IEmulatorCore.Memory => Memory;
+	RetroAchievements.IAchievementMemory IEmulatorCore.AchievementMemory => _achievementMemory;
 
 	public void SetButtons( int player, ulong pressedMask )
 	{

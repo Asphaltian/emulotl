@@ -44,6 +44,7 @@ public static class NdsSystem
 		StateMagic = NDS.StateMagic,
 		LibretroPlatform = "Nintendo - Nintendo DS",
 		ReadGameCode = ReadGameCode,
+		ReadAchievementHash = NdsAchievementHash.Read,
 		CreateCore = () => new NDS(),
 		CreatePresenter = () => [new NdsStreamScreen(), new NdsStreamScreen()],
 	};

@@ -1,0 +1,76 @@
+@using System.Globalization
+@using Emulotl.RetroAchievements
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root class="@(IsOpen ? "dialog-root visible" : "dialog-root")">
+	<div class="dialog-shade" onclick=@CloseWithMouse />
+
+	@if ( _achievement is { } achievement )
+	{
+		<div class="dialog">
+			<div class="achievement">
+				<img class="achievement-badge" src="@achievement.Badge" />
+				<div class="achievement-text">
+					<Label Tokenize=@false Text=@achievement.Title class="achievement-title" />
+					<Label Tokenize=@false Text=@achievement.Description class="achievement-description" />
+					@foreach ( (string label, string value) in _facts )
+					{
+						<div class="achievement-fact">
+							<div class="achievement-fact-label">@label</div>
+							<div>@value</div>
+						</div>
+					}
+				</div>
+			</div>
+			<div class="dialog-actions">
+				<DialogAction Label="#prompt.ok" Focused=@true Clicked=@CloseWithMouse />
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	public bool IsOpen { get; private set; }
+
+	private Achievement _achievement;
+	private List<(string Label, string Value)> _facts = [];
+
+	public void Open( Achievement achievement )
+	{
+		_achievement = achievement;
+		_facts = [("#achievements.info.points", $"{achievement.Points}")];
+		if ( achievement.DescribeProgress() is { } progress )
+			_facts.Add( ("#achievements.info.progress", progress) );
+		if ( achievement.UnlockTime is { } time )
+			_facts.Add( ("#achievements.info.date", FormatDate( time )) );
+		IsOpen = true;
+	}
+
+	private static string FormatDate( long time )
+		=> DateTimeOffset.FromUnixTimeSeconds( time ).LocalDateTime.ToString( "d", CultureInfo.GetCultureInfo( Game.Language.SelectedCode ) );
+
+	public void Update( MenuInput input )
+	{
+		if ( input.Accept || input.Back )
+			Close();
+	}
+
+	private void CloseWithMouse()
+	{
+		FocusInput.SetMouse();
+		Close();
+	}
+
+	private void Close()
+	{
+		IsOpen = false;
+		Sound.Play( UiSound.Close );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( IsOpen, _achievement, _facts );
+}

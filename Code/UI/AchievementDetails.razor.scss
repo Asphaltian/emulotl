@@ -1,0 +1,55 @@
+@import "/UI/Styles/Dialog.scss";
+
+.achievement
+{
+	min-height: 216px;
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 40px;
+	padding: 56px 64px;
+	color: $text;
+}
+
+.achievement-badge
+{
+	width: 128px;
+	height: 128px;
+	flex-shrink: 0;
+	border-radius: 14px;
+	background-color: $rule;
+	background-size: cover;
+}
+
+.achievement-text
+{
+	flex-grow: 1;
+	flex-shrink: 1;
+	min-width: 0;
+	flex-direction: column;
+}
+
+.achievement-title
+{
+	font-size: 34px;
+	font-weight: 500;
+}
+
+.achievement-description
+{
+	margin: 8px 0 20px 0;
+	font-size: 28px;
+	color: $text-secondary;
+}
+
+.achievement-fact
+{
+	flex-direction: row;
+	font-size: 26px;
+}
+
+.achievement-fact-label
+{
+	width: 220px;
+	flex-shrink: 0;
+	color: $text-secondary;
+}

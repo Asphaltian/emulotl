@@ -16,13 +16,13 @@
 	filter-tint: rgba( 255, 255, 255, 0 );
 	transition: filter-tint 0.12s ease-out 0.08s, opacity 0s linear 0.2s;
 
-	.page-title, .page-rule, .page-divider
+	> .page-title, > .page-subtitle, > .page-rule, > .page-divider
 	{
 		opacity: 0;
 		transition: opacity 0.08s ease-out;
 	}
 
-	.page-body
+	> .page-body
 	{
 		transform: translateY( 24px );
 		opacity: 0;
@@ -36,13 +36,13 @@
 		filter-tint: #ffffff;
 		transition: filter-tint 0.1s ease-out, opacity 0s linear 0s;
 
-		.page-title, .page-rule, .page-divider
+		> .page-title, > .page-subtitle, > .page-rule, > .page-divider
 		{
 			opacity: 1;
 			transition: opacity 0.12s ease-out 0.09s;
 		}
 
-		.page-body
+		> .page-body
 		{
 			transform: translateY( 0 );
 			opacity: 1;

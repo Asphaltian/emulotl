@@ -1,0 +1,108 @@
+@import "/UI/Styles/Theme.scss";
+
+AchievementNotices
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: $font;
+	color: #ffffff;
+	z-index: 3;
+
+	.notice, .progress
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 20px;
+		padding: 12px 28px 12px 12px;
+		border-radius: 12px;
+		background-color: rgba( 32, 36, 42, 0.96 );
+	}
+
+	.notice
+	{
+		position: absolute;
+		left: 32px;
+		top: 32px;
+		max-width: 680px;
+		opacity: 0;
+		filter-tint: rgba( 255, 255, 255, 0 );
+		transform: translateX( -24px );
+		transition: filter-tint 0.2s ease-out, opacity 0s linear 0.2s, transform 0s linear 0.2s;
+
+		&.visible
+		{
+			opacity: 1;
+			filter-tint: #ffffff;
+			transform: translateX( 0 );
+			transition: filter-tint 0.16s ease-out, opacity 0s linear 0s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+		}
+	}
+
+	.notice-badge
+	{
+		width: 80px;
+		height: 80px;
+		flex-shrink: 0;
+		border-radius: 8px;
+		background-color: rgba( 255, 255, 255, 0.12 );
+		background-size: cover;
+	}
+
+	.notice-text
+	{
+		flex-grow: 1;
+		flex-shrink: 1;
+		min-width: 0;
+		flex-direction: column;
+	}
+
+	.notice-caption
+	{
+		font-size: 24px;
+		color: rgba( 255, 255, 255, 0.72 );
+	}
+
+	.notice-title
+	{
+		max-height: 74px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 28px;
+		font-weight: 600;
+	}
+
+	.indicators
+	{
+		position: absolute;
+		left: 32px;
+		bottom: 32px;
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+	}
+
+	.progress
+	{
+		opacity: 0;
+		transition: opacity 0.2s ease-out;
+
+		&.visible { opacity: 1; }
+	}
+
+	.progress-text
+	{
+		font-size: 28px;
+		font-weight: 600;
+	}
+
+	&.paused
+	{
+		.notice { left: 672px; }
+
+		.indicators { opacity: 0; }
+	}
+}

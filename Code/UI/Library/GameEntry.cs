@@ -18,8 +18,9 @@ public sealed class GameEntry( string path, string catalogTitle, string region,
 	private const string RomFolder = "roms";
 	private const int HeaderSize = 512;
 
-	private static readonly Dictionary<string, string> BundledTitles = new( StringComparer.OrdinalIgnoreCase )
+	private static readonly Dictionary<string, string> BundledGames = new( StringComparer.OrdinalIgnoreCase )
 	{
+		["Apotris"] = "Apotris",
 		["BlindJump"] = "Blind Jump",
 		["bloxorz"] = "Bloxorz",
 		["butano-fighter"] = "Butano Fighter",
@@ -27,6 +28,7 @@ public sealed class GameEntry( string path, string catalogTitle, string region,
 		["gd_adv"] = "Geometry Dash Advance",
 		["microjam23"] = "GBA Microjam '23",
 		["minicraft"] = "Minicraft",
+		["Skyland"] = "Skyland",
 		["Solar_Guard_GBA_JAM_2021"] = "Solar Guard",
 		["Space Evangelion_jam"] = "Space Evangelion",
 		["suite"] = "Game Boy Advance Test Suite",
@@ -53,9 +55,9 @@ public sealed class GameEntry( string path, string catalogTitle, string region,
 		return PlayerData.Files.GetFullPath( RomFolder );
 	}
 
-	public static IEnumerable<string> GetBundledPaths() => FindRoms( Sandbox.FileSystem.Mounted ).Keys;
+	public static IEnumerable<string> GetBundledPaths() => BundledGames.Keys.Select( name => $"{RomFolder}/{name}.gba" );
 
-	private static Dictionary<string, RomFile> FindRoms() => FindRoms( Sandbox.FileSystem.Mounted, PlayerData.Files );
+	private static Dictionary<string, RomFile> FindRoms() => FindRoms( PlayerData.Files, Sandbox.FileSystem.Mounted );
 
 	private static Dictionary<string, RomFile> FindRoms( params BaseFileSystem[] fileSystems )
 	{
@@ -101,7 +103,7 @@ public sealed class GameEntry( string path, string catalogTitle, string region,
 	{
 		string baseName = System.IO.Path.GetFileNameWithoutExtension( rom.Path );
 		(string title, string region) = ParseNoIntroName( baseName );
-		if ( BundledTitles.TryGetValue( baseName, out string bundledTitle ) )
+		if ( BundledGames.TryGetValue( baseName, out string bundledTitle ) )
 			title = bundledTitle;
 
 		ProgramAssets assets = Read( rom, stream => rom.Profile.ReadAssets?.Invoke( stream ) );

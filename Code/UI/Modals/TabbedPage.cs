@@ -4,7 +4,7 @@ public abstract class TabbedPage : ModalPanel
 {
 	protected override bool IsPage => true;
 
-	public bool ChoosingOption => Options is { IsOpen: true };
+	public virtual bool ChoosingOption => Options is { IsOpen: true };
 
 	protected OptionDialog Options { get; set; }
 	protected int Tab { get; private set; }

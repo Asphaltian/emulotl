@@ -32,6 +32,16 @@
 		.list-row-detail, .list-row-value { color: #ffffff; }
 	}
 
+	.list-row-picture
+	{
+		width: 96px;
+		height: 96px;
+		flex-shrink: 0;
+		border-radius: 8px;
+		background-color: $rule;
+		background-size: cover;
+	}
+
 	.list-row-text
 	{
 		flex-grow: 1;

@@ -94,7 +94,8 @@
 	public static KeyboardScreen Current { get; private set; }
 
 	public bool IsVisible { get; private set; }
-	public bool IsAsking => IsVisible || _asked != null;
+	public bool IsAsked => _asked != null;
+	public bool IsAsking => IsVisible || IsAsked;
 
 	private readonly FocusInput _input = new();
 	private RepeatingInput _erase;
@@ -111,6 +112,7 @@
 	private int _selected;
 	private int _length;
 	private int _flashed = -1;
+	private bool _isOverMenu;
 	private RealTimeUntil _flashEnds;
 
 	private KeyboardField Field { get; set; }
@@ -118,7 +120,7 @@
 	private static EmulatorComponent Emulator => EmulatorComponent.Current;
 	private static bool ShowFocus => FocusInput.UseGamepad && Input.UsingController;
 	private bool CanSubmit => _length >= _prompt.MinLength;
-	private string RootClass => (IsVisible ? "visible" : "") + (_prompt is { IsInline: true } ? " inline" : "") + (Emulator.IsValid() ? "" : " over-menu");
+	private string RootClass => (IsVisible ? "visible" : "") + (_prompt is { IsInline: true } ? " inline" : "") + (_isOverMenu ? " over-menu" : "");
 
 	private string ShiftHint => _shift switch
 	{
@@ -180,7 +182,7 @@
 			_length = given.Text.Length;
 		}
 
-		if ( PauseMenu.Current?.IsVisible == true || FocusInput.IsSuspended )
+		if ( !_isOverMenu && PauseMenu.Current?.IsVisible == true || FocusInput.IsSuspended )
 		{
 			if ( Field.HasFocus )
 				Field.Blur();
@@ -232,6 +234,7 @@
 	private void Show( TextPrompt prompt )
 	{
 		_prompt = prompt;
+		_isOverMenu = IsAsked;
 		_shift = Shift.Off;
 		_hasSymbols = false;
 		_layout = prompt.IsNumeric ? KeyboardLayout.CreateNumbers( prompt.LeftKey, prompt.RightKey ) : KeyboardLayout.Lower;
@@ -318,9 +321,9 @@
 
 	private bool Type( char letter )
 	{
-		string before = Field.Text;
+		string before = Field.Entry;
 		Field.InsertText( letter.ToString() );
-		if ( Field.Text == before )
+		if ( Field.Entry == before )
 			return false;
 
 		if ( _shift == Shift.Once )
@@ -358,13 +361,13 @@
 
 	private void OnEdited()
 	{
-		_length = Field.Text.Length;
-		_prompt.Type( new TextEdit( Field.Text, Field.CaretPosition ) );
+		_length = Field.Entry.Length;
+		_prompt.Type( new TextEdit( Field.Entry, Field.CaretPosition ) );
 	}
 
 	private void Submit() => Press( KeyFunction.Submit );
 
-	private void Accept() => _prompt.Accept( Field.Text );
+	private void Accept() => _prompt.Accept( Field.Entry );
 
 	private void OnEscaped()
 	{

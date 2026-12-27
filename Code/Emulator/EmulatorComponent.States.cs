@@ -17,6 +17,7 @@ public sealed partial class EmulatorComponent
 		try
 		{
 			byte[] data;
+			byte[] progress;
 			EnterCore( core );
 			try
 			{
@@ -25,6 +26,7 @@ public sealed partial class EmulatorComponent
 
 				byte[] screenshot = core.Screens[0].CaptureScreenshot();
 				data = core.SaveState( screenshot );
+				progress = Achievements?.SaveProgress();
 			}
 			finally
 			{
@@ -32,6 +34,7 @@ public sealed partial class EmulatorComponent
 			}
 
 			PlayerData.Files.Save( path, data );
+			WriteProgress( slot, progress );
 			EmuLog.Write( LogCategory.State, LogLevel.Info, $"Suspend point created in slot {slot}" );
 		}
 		catch ( Exception ex )
@@ -53,6 +56,7 @@ public sealed partial class EmulatorComponent
 
 			byte[] data = PlayerData.Files.ReadAllBytes( path ).ToArray();
 			core.LoadState( data );
+			Achievements?.LoadProgress( ReadProgress( slot ) );
 			EmuLog.Write( LogCategory.State, LogLevel.Info, $"Suspend point loaded from slot {slot}" );
 		} );
 	}
@@ -63,6 +67,7 @@ public sealed partial class EmulatorComponent
 		try
 		{
 			core.LoadState( data );
+			Achievements?.LoadProgress( null );
 		}
 		catch
 		{
@@ -74,7 +79,11 @@ public sealed partial class EmulatorComponent
 	public void Rewind( int age )
 	{
 		RewindHistory history = RewindHistory;
-		RunOnCoreThread( core => core.LoadState( history.TakeBack( age ) ) );
+		RunOnCoreThread( core =>
+		{
+			core.LoadState( history.TakeBack( age ) );
+			Achievements?.LoadProgress( history[0].Progress );
+		} );
 	}
 
 	public void ApplyCheats( IReadOnlyList<string> codes ) => RunOnCoreThread( core => core.Cheats?.Apply( codes ) );
@@ -83,6 +92,7 @@ public sealed partial class EmulatorComponent
 	{
 		ApplyCheats( [] );
 		StopScripts();
+		StopAchievements();
 	}
 
 	public void KeepPicture()

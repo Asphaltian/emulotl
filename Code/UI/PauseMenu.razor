@@ -34,9 +34,10 @@
 	</div>
 
 	<RewindView @ref=Rewind Chosen=@ActivateRewind />
-	<SharedPage @ref=Shared Topic="shared" Chosen=@LoadShared />
+	<WorkshopPage @ref=Shared Topic="shared" Find=@FindShared Chosen=@LoadSharedAsync />
 	<TogglePage @ref=Cheats Topic="cheats" Load=@LoadCheats />
 	<TogglePage @ref=Scripts Topic="scripts" Load=@LoadScripts />
+	<AchievementsPage @ref=Achievements Topic="achievements" LinkAsked=@LinkAccount />
 	<QuestionDialog @ref=Question />
 
 	<div class="@(_isSaving ? "dialog-root visible" : "dialog-root")">
@@ -48,7 +49,7 @@
 
 	@if ( !_isSaving )
 	{
-		<div class="@(Page != null && !Question.IsOpen ? "pause-hints on-page" : "pause-hints")">
+		<div class="@(Page != null && !Question.IsOpen && !Achievements.IsShowingDetails ? "pause-hints on-page" : "pause-hints")">
 			@if ( CanShare )
 			{
 				<ControllerHint Action="UI_Details" Label="#prompt.share" />
@@ -69,6 +70,7 @@
 	private const string ItemCreate = "#pause.create";
 	private const string ItemShared = "#pause.shared";
 	private const string ItemRewind = "#pause.rewind";
+	private const string ItemAchievements = "#pause.achievements";
 	private const string ItemCheats = "#pause.cheats";
 	private const string ItemScripts = "#pause.scripts";
 	private const string ItemControls = "#pause.controls";
@@ -79,12 +81,14 @@
 	public static PauseMenu Current { get; private set; }
 
 	public bool IsVisible { get; private set; }
+	public bool IsPageOpen => Page != null;
 
 	private SuspendPoints Slots { get; set; }
 	private RewindView Rewind { get; set; }
-	private SharedPage Shared { get; set; }
+	private WorkshopPage Shared { get; set; }
 	private TogglePage Cheats { get; set; }
 	private TogglePage Scripts { get; set; }
+	private AchievementsPage Achievements { get; set; }
 	private QuestionDialog Question { get; set; }
 
 	private readonly FocusInput _input = new();
@@ -95,10 +99,10 @@
 
 	private static EmulatorComponent Emulator => EmulatorComponent.Current;
 	private string SelectedItem => _selectedIndex < _items.Length ? _items[_selectedIndex] : null;
-	private ListPage Page => FindOpen( Shared ) ?? FindOpen( Cheats ) ?? FindOpen( Scripts );
+	private ListPage Page => FindOpen( Shared ) ?? FindOpen( Cheats ) ?? FindOpen( Scripts ) ?? FindOpen( Achievements );
 	private bool HasSlots => SelectedItem is ItemLoad or ItemCreate;
 	private bool CanShare => _inSlots && !Question.IsOpen && Slots.IsOccupied;
-	private bool CanAccept => Question.IsOpen || (Page?.HasItems ?? (!_inSlots || Slots.CanUse));
+	private bool CanAccept => Question.IsOpen || (Page?.CanAccept ?? (!_inSlots || Slots.CanUse));
 	private string RootClass => (IsVisible ? "visible" : "") + (Rewind is { IsOpen: true } ? " rewinding" : "");
 
 	private static ListPage FindOpen( ListPage page ) => page is { IsOpen: true } ? page : null;
@@ -132,6 +136,8 @@
 			items.Add( ItemRewind );
 		if ( Emulator.Profile.StateSlotCount > 0 )
 			items.AddRange( [ItemLoad, ItemCreate, ItemShared] );
+		if ( Emulator.Achievements != null )
+			items.Add( ItemAchievements );
 		if ( Emulator.Core.Cheats != null )
 			items.Add( ItemCheats );
 		if ( Emulator.Core.Memory != null && ScriptList.HasAny )
@@ -143,7 +149,7 @@
 	protected override void OnUpdate()
 	{
 		ButtonMapping.OpenOnRelease();
-		if ( !Emulator.IsValid() || !Emulator.IsReady || FocusInput.IsSuspended || MessageDialog.IsOpen )
+		if ( !Emulator.IsValid() || !Emulator.IsReady || FocusInput.IsSuspended || MessageDialog.IsOpen || KeyboardScreen.Current.IsAsked )
 			return;
 
 		bool isEscaped = Input.EscapePressed;
@@ -322,6 +328,9 @@
 			case ItemRewind:
 				Rewind.Open( Emulator.RewindHistory, Emulator.Profile.Screens[0] );
 				break;
+			case ItemAchievements:
+				Achievements.Open();
+				break;
 			case ItemCheats:
 				Cheats.Open();
 				break;
@@ -342,6 +351,8 @@
 				break;
 		}
 	}
+
+	private void LinkAccount() => AccountLink.Open( Question, Achievements.Open );
 
 	private void ActivateRewind()
 	{
@@ -375,11 +386,22 @@
 		Resume();
 	}
 
-	private void LoadShared( byte[] point ) => Ask( "#shared.confirm", "#shared.confirm.detail", "#prompt.overwrite", () =>
+	private static Task<List<Storage.QueryItem>> FindShared() => SharedPoints.FindAsync( Emulator.Rom );
+
+	private async Task LoadSharedAsync( Storage.QueryItem item )
+	{
+		byte[] point = await SharedPoints.DownloadAsync( item );
+		if ( point is null )
+			Sound.Play( UiSound.Denied );
+		else if ( Shared.IsOpen )
+			Ask( "#shared.confirm", "#shared.confirm.detail", "#prompt.overwrite", () => LoadShared( point ) );
+	}
+
+	private void LoadShared( byte[] point )
 	{
 		Emulator.LoadSharedPoint( point );
 		Resume();
-	} );
+	}
 
 	private void Ask( string message, string detail, string consent, Action confirmed ) => Question.Open( message, detail, "#prompt.cancel", consent, confirmed );
 
@@ -395,5 +417,5 @@
 
 	protected override int BuildHash() => HashCode.Combine(
 		HashCode.Combine( RootClass, _items, _selectedIndex, _inSlots, _isSaving, FocusInput.UseGamepad, Emulator?.Rom ),
-		HashCode.Combine( Page, CanAccept, CanShare, Question?.IsOpen ) );
+		HashCode.Combine( Page, CanAccept, CanShare, Question?.IsOpen, Achievements?.IsShowingDetails ) );
 }

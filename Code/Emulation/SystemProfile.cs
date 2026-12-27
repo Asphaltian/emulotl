@@ -64,6 +64,7 @@ public sealed class SystemProfile
 	public string LibretroPlatform { get; init; }
 	public required Func<byte[], string> ReadGameCode { get; init; }
 	public Func<System.IO.Stream, ProgramAssets> ReadAssets { get; init; }
+	public Func<System.IO.Stream, string> ReadAchievementHash { get; init; }
 	public required Func<IEmulatorCore> CreateCore { get; init; }
 	public required Func<IReadOnlyList<IVideoOutput>> CreatePresenter { get; init; }
 }

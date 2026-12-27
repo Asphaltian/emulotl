@@ -1,3 +1,5 @@
+@using Emulotl.RetroAchievements
+
 @namespace Emulotl
 
 @inherits TabbedPage
@@ -9,7 +11,7 @@
 	<div class="page-divider" />
 
 	<div class="@(ChoosingOption ? "page-body selection-blocked" : "page-body")">
-		<SideTabs Labels=@TabLabels Selected=@Tab Focused=@OnTabs Clicked=@ClickTab />
+		<SideTabs Labels=@TabTitles Selected=@Tab Focused=@OnTabs Clicked=@ClickTab />
 
 		<div class="settings-content">
 			@switch ( Tab )
@@ -68,6 +70,25 @@
 						Hovered=@(() => Hover( ControlsRow ))
 						Clicked=@(() => ActivateRow( ControlsRow )) />
 					break;
+				case AddOnsTab:
+					<ListRow Label="#settings.addons.installed"
+						Focused=@IsFocused( InstalledRow )
+						Hovered=@(() => Hover( InstalledRow ))
+						Clicked=@(() => ActivateRow( InstalledRow )) />
+					<ListRow Label="#settings.addons.find"
+						Detail="#settings.addons.find.detail"
+						Focused=@IsFocused( FindRow )
+						Hovered=@(() => Hover( FindRow ))
+						Clicked=@(() => ActivateRow( FindRow )) />
+					break;
+				case AchievementsTab:
+					<ListRow Label="#settings.account"
+						Detail="#settings.account.detail"
+						Value=@(AchievementAccount.Current?.UserName ?? "#settings.account.none")
+						Focused=@IsFocused( AccountRow )
+						Hovered=@(() => Hover( AccountRow ))
+						Clicked=@(() => ActivateRow( AccountRow )) />
+					break;
 				case SupportTab:
 					<ListRow Label="Discord"
 						Value=@DiscordAddress
@@ -85,6 +106,9 @@
 	</div>
 
 	<OptionDialog @ref=Options />
+	<QuestionDialog @ref=Question />
+	<WorkshopPage @ref=InstalledAddOns Topic="addons.installed" Note="#addons.installed.note" Find=@AddOns.FindInstalledAsync Chosen=@AddOns.ShowAsync />
+	<WorkshopPage @ref=WorkshopAddOns Topic="addons.find" Note="#addons.find.note" ShowInstalled=@true Find=@AddOns.FindAsync Chosen=@AddOns.ShowAsync />
 </root>
 
 @code
@@ -92,7 +116,9 @@
 	private const int ScreenTab = 0;
 	private const int SoundTab = 1;
 	private const int ControllersTab = 2;
-	private const int SupportTab = 3;
+	private const int AddOnsTab = 3;
+	private const int AchievementsTab = 4;
+	private const int SupportTab = 5;
 
 	private const int SmallScreenRow = 0;
 	private const int ClassicFeelRow = 1;
@@ -102,21 +128,38 @@
 	private const int MenuVolumeRow = 1;
 	private const int VibrationRow = 0;
 	private const int ControlsRow = 1;
+	private const int InstalledRow = 0;
+	private const int FindRow = 1;
+	private const int AccountRow = 0;
 	private const int DiscordRow = 0;
 	private const int GitHubRow = 1;
 
 	private const string DiscordAddress = "discord.gg/rbCJdZjewf";
 	private const string GitHubAddress = "github.com/Asphaltian/emulotl";
 
-	private static readonly string[] TabLabels = ["#settings.screen", "#settings.sound", "#settings.controllers", "#settings.support"];
+	private static readonly string[] TabTitles = ["#settings.screen", "#settings.sound", "#settings.controllers", "#settings.addons", "RetroAchievements", "#settings.support"];
 	private static readonly string[] LayoutLabels = ["#settings.layout.vertical", "#settings.layout.sidebyside", "#settings.layout.largeupper", "#settings.layout.largetouch"];
 	private static readonly string[] ModeLabels = ["#settings.mode.tv", "#settings.mode.handheld"];
 
 	public static SettingsModal Current { get; private set; }
 
-	protected override int TabCount => TabLabels.Length;
+	private QuestionDialog Question { get; set; }
+	private WorkshopPage InstalledAddOns { get; set; }
+	private WorkshopPage WorkshopAddOns { get; set; }
+	private WorkshopPage OpenAddOns => InstalledAddOns is { IsOpen: true } ? InstalledAddOns : WorkshopAddOns is { IsOpen: true } ? WorkshopAddOns : null;
 
-	protected override int RowCount => Tab == ScreenTab ? 4 : 2;
+	public override bool ChoosingOption => base.ChoosingOption || Question is { IsOpen: true };
+
+	public bool CanAccept => OpenAddOns?.HasItems ?? true;
+
+	protected override int TabCount => TabTitles.Length;
+
+	protected override int RowCount => Tab switch
+	{
+		ScreenTab => 4,
+		AchievementsTab => 1,
+		_ => 2
+	};
 
 	private static int ModeIndex => GamePreferences.PlayHandheld ? 1 : 0;
 
@@ -133,6 +176,19 @@
 	}
 
 	public void Show() => RevealFirstTab();
+
+	protected override void OnInput( MenuInput input )
+	{
+		if ( KeyboardScreen.Current.IsAsked )
+			return;
+
+		if ( Question.IsOpen )
+			Question.Update( input );
+		else if ( OpenAddOns is { } page )
+			page.Update( input );
+		else
+			base.OnInput( input );
+	}
 
 	protected override void ActivateRow( int row )
 	{
@@ -159,6 +215,19 @@
 			case (ControllersTab, ControlsRow):
 				Sound.Play( UiSound.Press );
 				ButtonMapping.Open();
+				break;
+			case (AddOnsTab, InstalledRow):
+				OpenPage( InstalledAddOns );
+				break;
+			case (AddOnsTab, FindRow):
+				OpenPage( WorkshopAddOns );
+				break;
+			case (AchievementsTab, AccountRow):
+				Sound.Play( UiSound.Press );
+				if ( AchievementAccount.Current == null )
+					AccountLink.Open( Question );
+				else
+					AccountLink.AskToUnlink( Question );
 				break;
 			case (SupportTab, DiscordRow):
 				OpenLink( DiscordAddress );
@@ -200,6 +269,12 @@
 
 	private static void PlayToggle( bool on ) => Sound.Play( on ? UiSound.ToggleOn : UiSound.ToggleOff );
 
+	private static void OpenPage( WorkshopPage page )
+	{
+		Sound.Play( UiSound.Press );
+		page.Open();
+	}
+
 	private static void OpenLink( string address )
 	{
 		Sound.Play( UiSound.Press );
@@ -208,6 +283,7 @@
 
 	protected override int BuildHash() => HashCode.Combine(
 		base.BuildHash(),
+		AchievementAccount.Current,
 		HashCode.Combine( GamePreferences.ReproduceClassicFeel, GamePreferences.DisplayWithSmallScreen, GamePreferences.ScreenLayout, GamePreferences.PlayHandheld ),
 		HashCode.Combine( GamePreferences.GameVolume, GamePreferences.MenuVolume, GamePreferences.Vibration ) );
 }

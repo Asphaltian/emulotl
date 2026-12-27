@@ -89,6 +89,8 @@ public sealed class CheatList : IToggleList
 	private static async Task<string> LoadTextAsync( GameEntry game )
 	{
 		string path = PathOf( game ) + Extension;
+		if ( FileSystem.Mounted.FileExists( path ) )
+			return FileSystem.Mounted.ReadAllText( path );
 		if ( PlayerData.Files.FileExists( path ) )
 			return PlayerData.Files.ReadAllText( path );
 

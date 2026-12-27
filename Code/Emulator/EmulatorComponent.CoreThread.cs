@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
+using Emulotl.RetroAchievements;
 
 namespace Emulotl;
 
@@ -46,6 +47,7 @@ public sealed partial class EmulatorComponent
 		public EmulatorCoreSync Sync { get; } = new();
 		public ConcurrentQueue<FramePacket> PostedFrames { get; } = new();
 		public RewindHistory Rewind { get; }
+		public AchievementSession Achievements { get; set; }
 
 		private readonly ConcurrentQueue<Action<IEmulatorCore>> _runQueue = new();
 		private readonly SemaphoreSlim _stateOnThreadSignal = new( 0, 1 );
@@ -238,6 +240,7 @@ public sealed partial class EmulatorComponent
 				if ( token.IsCancellationRequested )
 					return default;
 
+				Achievements?.Evaluate();
 				int bufferIndex = _audioBufferIndex;
 				_audioBufferIndex = (bufferIndex + 1) % _audioBuffers.Length;
 				audio = _audioBuffers[bufferIndex];
@@ -265,7 +268,9 @@ public sealed partial class EmulatorComponent
 				return null;
 
 			_framesToRewindPoint = (int)Math.Round( Core.Profile.NativeFps );
-			return Rewind.Capture( Core );
+			RewindPoint point = Rewind.Capture( Core );
+			point.Progress = Achievements?.SaveProgress();
+			return point;
 		}
 
 		private EmulatorCoreThreadRequest TakePendingRequests()
@@ -287,6 +292,7 @@ public sealed partial class EmulatorComponent
 				{
 					Core.Reset();
 					Rewind?.Clear();
+					Achievements?.Reset();
 				}
 				finally { _coreGate.Release(); }
 				_resetCallback?.Invoke();

@@ -23,6 +23,7 @@ public sealed partial class NDS : IEmulatorCore, IMemoryBus
 	private readonly NdsAudio _audio = new();
 	private readonly NdsSaveData _save = new();
 	private readonly IVideoOutput[] _screens;
+	private readonly NdsAchievementMemory _achievementMemory;
 
 	public MainThreadQueue MainThread { get; } = new();
 
@@ -42,6 +43,7 @@ public sealed partial class NDS : IEmulatorCore, IMemoryBus
 		CartSlot = new NDSCartSlot( this );
 		Renderer = new ComputeRenderer( this );
 		_screens = [new NdsScreen( Renderer, 0 ), new NdsScreen( Renderer, 1 )];
+		_achievementMemory = new NdsAchievementMemory( this );
 
 		InitDmas();
 		InitRtc();
@@ -55,6 +57,7 @@ public sealed partial class NDS : IEmulatorCore, IMemoryBus
 	ICheatDevice IEmulatorCore.Cheats => AREngine;
 	ISaveData IEmulatorCore.SaveData => _save;
 	IMemoryBus IEmulatorCore.Memory => this;
+	RetroAchievements.IAchievementMemory IEmulatorCore.AchievementMemory => _achievementMemory;
 
 	public void LoadRom( byte[] romData )
 	{

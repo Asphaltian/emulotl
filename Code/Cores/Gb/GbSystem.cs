@@ -42,6 +42,7 @@ public static class GbSystem
 		StateMagic = StateMagic,
 		LibretroPlatform = $"Nintendo - {name}",
 		ReadGameCode = ReadGameCode,
+		ReadAchievementHash = RetroAchievements.RomHash.OfFile,
 		CreateCore = () => new Gb( SystemRegistry.ById( id ) ),
 		CreatePresenter = () => [GbScreen.CreatePresenter()]
 	};

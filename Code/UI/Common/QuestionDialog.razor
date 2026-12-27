@@ -17,7 +17,10 @@
 		</div>
 		<div class="dialog-actions">
 			<DialogAction Label=@_refusal Focused=@(!_agrees) Hovered=@(() => Hover( false )) Clicked=@(() => Answer( false )) />
-			<DialogAction Label=@_consent Focused=@_agrees Hovered=@(() => Hover( true )) Clicked=@(() => Answer( true )) />
+			@if ( _consent != null )
+			{
+				<DialogAction Label=@_consent Focused=@_agrees Hovered=@(() => Hover( true )) Clicked=@(() => Answer( true )) />
+			}
 		</div>
 	</div>
 </root>
@@ -31,15 +34,21 @@
 	private string _refusal;
 	private string _consent;
 	private Action _confirmed;
+	private Action _refused;
 	private bool _agrees;
 
-	public void Open( string message, string detail, string refusal, string consent, Action confirmed )
+	public void Open( string message, string detail, string refusal, string consent, Action confirmed ) => Show( message, detail, refusal, consent, confirmed, null );
+
+	public void Tell( string message, string detail, string dismissal, Action dismissed = null ) => Show( message, detail, dismissal, null, null, dismissed );
+
+	private void Show( string message, string detail, string refusal, string consent, Action confirmed, Action refused )
 	{
 		_message = message;
 		_detail = detail;
 		_refusal = refusal;
 		_consent = consent;
 		_confirmed = confirmed;
+		_refused = refused;
 		_agrees = false;
 		IsOpen = true;
 		Sound.Play( UiSound.Open );
@@ -47,7 +56,7 @@
 
 	public void Update( MenuInput input )
 	{
-		if ( input.Nav.Right && !_agrees || input.Nav.Left && _agrees )
+		if ( input.Nav.Right && !_agrees && _consent != null || input.Nav.Left && _agrees )
 		{
 			_agrees = !_agrees;
 			Sound.Play( UiSound.Move );
@@ -71,6 +80,8 @@
 		Sound.Play( agrees ? UiSound.Press : UiSound.Close );
 		if ( agrees )
 			_confirmed();
+		else
+			_refused?.Invoke();
 	}
 
 	protected override int BuildHash() => HashCode.Combine( IsOpen, _message, _detail, _refusal, _consent, _agrees );

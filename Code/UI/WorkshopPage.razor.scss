@@ -1,17 +1,21 @@
 @import "/UI/Styles/ListPage.scss";
 
-SharedPage
+WorkshopPage
 {
-	.list-body { justify-content: space-between; }
-
 	.list-status { margin: auto; }
 
-	.list-rows { width: 1040px; }
+	.list-rows
+	{
+		width: auto;
+		flex-grow: 1;
+		margin-right: 72px;
+	}
 
-	.shared-picture
+	.workshop-picture
 	{
 		width: 700px;
 		height: 700px;
+		flex-shrink: 0;
 		background-size: contain;
 		background-position: center;
 		background-repeat: no-repeat;

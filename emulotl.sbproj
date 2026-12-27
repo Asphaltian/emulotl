@@ -64,6 +64,12 @@
       "DefaultMap": null,
       "MapTarget": null
     },
-    "WorkshopId": 3828451974
+    "WorkshopId": 3828451974,
+    "AddonTypes": [
+      "Homebrew",
+      "Script",
+      "Cheats",
+      "Box Art"
+    ]
   }
 }

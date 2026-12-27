@@ -39,15 +39,5 @@ public static class AchievementManager
 		Sandbox.Services.Achievements.Unlock( OneMoreLevel );
 	}
 
-	private static bool AllBundledGamesPlayed()
-	{
-		bool any = false;
-		foreach ( string path in GameEntry.GetBundledPaths() )
-		{
-			any = true;
-			if ( !GamePlayHistory.HasPlayed( path ) )
-				return false;
-		}
-		return any;
-	}
+	private static bool AllBundledGamesPlayed() => GameEntry.GetBundledPaths().All( GamePlayHistory.HasPlayed );
 }

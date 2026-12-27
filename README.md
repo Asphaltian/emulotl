@@ -31,7 +31,7 @@ Full documentation and an API reference for creating addons or integrating Emulo
 
 If you would like to contribute, please see the [contributing guide](CONTRIBUTING.md).
 
-If you want to report bugs or request features, see [issues](https://github.com/Asphaltian/sgba/issues).
+If you want to report bugs or request features, see [issues](https://github.com/Asphaltian/emulotl/issues).
 
 ## License
 

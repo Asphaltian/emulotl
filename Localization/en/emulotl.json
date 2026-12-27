@@ -37,7 +37,7 @@
 	"groups.delete.detail": "Software in the group will not be deleted.",
 
 	"addsoftware.title": "Add Software",
-	"addsoftware.about": "Copy software files to the folder below to add them to All Software.",
+	"addsoftware.about": "Copy software files to the folder below to add them to your library.",
 	"addsoftware.copy": "Copy Folder Location",
 	"addsoftware.copied": "Copied",
 	"addsoftware.files": "Compatible Files: {files}",

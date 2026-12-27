@@ -45,7 +45,7 @@
 
 	protected override async Task LoadAsync() => _points = await SharedPoints.FindAsync( Emulator.Rom );
 
-	public override void Activate()
+	protected override void Activate()
 	{
 		if ( IsBusy || !HasItems )
 			return;

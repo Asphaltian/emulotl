@@ -6,7 +6,7 @@ namespace Emulotl.Switch;
 public struct Quad<A, B, C, D> : IOp where A : struct, IOp where B : struct, IOp where C : struct, IOp where D : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -20,7 +20,7 @@ public struct Quad<A, B, C, D> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both1<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -30,7 +30,7 @@ public struct Both1<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both2<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -40,7 +40,7 @@ public struct Both2<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both3<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -50,7 +50,7 @@ public struct Both3<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both4<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -60,7 +60,7 @@ public struct Both4<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both5<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -70,7 +70,7 @@ public struct Both5<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both6<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -80,7 +80,7 @@ public struct Both6<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct Both7<A, B> : IOp where A : struct, IOp where B : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -90,7 +90,7 @@ public struct Both7<A, B> : IOp where A : struct, IOp where B : struct, IOp
 public struct QuadGroup<A, B, C, D> : IOp where A : struct, IOp where B : struct, IOp where C : struct, IOp where D : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		A.Run( t, x, v, ref i );
 		B.Run( t, x, v, ref i );
@@ -103,17 +103,20 @@ public struct QuadGroup<A, B, C, D> : IOp where A : struct, IOp where B : struct
 
 public interface ISeparate
 {
-	static abstract void Prepare( ulong[] none );
+	static abstract void Prepare( ulong[] x, Float4[] v );
 }
 
 public struct NoPart : ISeparate
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Prepare( ulong[] none ) { }
+	public static void Prepare( ulong[] x, Float4[] v ) { }
 }
 
 public abstract class Parts
 {
+	[MethodImpl( NoInlining )]
+	protected Parts() { }
+
 	public abstract void Prepare();
 }
 
@@ -121,37 +124,38 @@ public sealed class Parts<A, B, C, D> : Parts where A : struct, ISeparate where 
 {
 	public override void Prepare()
 	{
-		ulong[] none = [];
-		A.Prepare( none );
-		B.Prepare( none );
-		C.Prepare( none );
-		D.Prepare( none );
+		ulong[] x = [];
+		Float4[] v = [];
+		A.Prepare( x, v );
+		B.Prepare( x, v );
+		C.Prepare( x, v );
+		D.Prepare( x, v );
 	}
 }
 
 public struct Section<A> : IOp, ISeparate where A : struct, IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => Enter( t, x, v );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => Enter( t, x, v );
 
 	[MethodImpl( AggressiveOptimization | NoInlining )]
-	private static void Enter( ArmThread t, ulong[] x, ulong[] v )
+	private static void Enter( ArmThread t, ulong[] x, Float4[] v )
 	{
-		if ( x.Length != ArmThread.RegisterCount || v.Length != ArmThread.VectorWords )
+		Frame none = default;
+		if ( x.Length != ArmThread.RegisterCount || v.Length != ArmThread.VectorCount )
 			return;
 
-		Frame none = default;
 		A.Run( t, x, v, ref none );
 	}
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Prepare( ulong[] none ) => Enter( null, none, none );
+	public static void Prepare( ulong[] x, Float4[] v ) => Enter( null, x, v );
 }
 
 public struct RunShared<K> : IOp where K : struct, IConst
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ref Inst inst = ref t.Shared[(int)K.Value];
 		inst.Op.Run( t, ref inst );
@@ -193,15 +197,15 @@ public sealed class Region<B, E> : Region where B : struct, IEntry where E : str
 	[MethodImpl( AggressiveOptimization | NoInlining )]
 	protected override void Run( ArmThread t, int at )
 	{
+		Frame none = default;
 		if ( t == null )
 			return;
 
 		ulong[] x = t.X;
-		ulong[] v = t.V;
-		if ( x.Length != ArmThread.RegisterCount || v.Length != ArmThread.VectorWords )
+		Float4[] v = t.V;
+		if ( x.Length != ArmThread.RegisterCount || v.Length != ArmThread.VectorCount )
 			return;
 
-		Frame none = default;
 		do
 			at = B.Run( t, x, v, at, ref none );
 		while ( (uint)at < (uint)E.Value && t.Left > 0 );

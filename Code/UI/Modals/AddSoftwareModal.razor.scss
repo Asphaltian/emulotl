@@ -1,0 +1,24 @@
+@import "/UI/Styles/Page.scss";
+@import "/UI/Styles/Empty.scss";
+
+.add-software
+{
+	top: 0;
+	bottom: 0;
+}
+
+.add-software-folder
+{
+	max-width: 1500px;
+	margin-top: 32px;
+	font-size: 26px;
+	color: $text-secondary;
+	word-break: break-all;
+}
+
+.add-software-files
+{
+	margin-top: 8px;
+	font-size: 26px;
+	color: $text-secondary;
+}

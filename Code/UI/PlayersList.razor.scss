@@ -74,6 +74,8 @@ PlayersList
 		text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
 	}
 
+	&.expanded { left: 640px; }
+
 	&.expanded .name
 	{
 		display: flex;

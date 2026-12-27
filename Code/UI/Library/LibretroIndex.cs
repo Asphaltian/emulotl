@@ -42,7 +42,7 @@ internal sealed class LibretroIndex
 		if ( _byName.TryGetValue( Normalize( game.NoIntroName ), out string exact ) )
 			return exact;
 
-		if ( !_byTitle.TryGetValue( Normalize( game.DisplayTitle ), out var releases ) )
+		if ( !_byTitle.TryGetValue( Normalize( game.CatalogTitle ), out var releases ) )
 			return null;
 
 		return releases
@@ -90,8 +90,8 @@ internal sealed class LibretroIndex
 			try
 			{
 				string[] names = await RequestNamesAsync( source );
-				FileSystem.Data.CreateDirectory( System.IO.Path.GetDirectoryName( source.CachePath ) );
-				FileSystem.Data.WriteAllText( source.CachePath, $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}\n{string.Join( '\n', names )}" );
+				PlayerData.Files.CreateDirectory( System.IO.Path.GetDirectoryName( source.CachePath ) );
+				PlayerData.Files.WriteAllText( source.CachePath, $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}\n{string.Join( '\n', names )}" );
 				cached = names;
 				fromCache = false;
 			}
@@ -116,10 +116,10 @@ internal sealed class LibretroIndex
 	private static string[] ReadCache( string path, out bool stale )
 	{
 		stale = false;
-		if ( !FileSystem.Data.FileExists( path ) )
+		if ( !PlayerData.Files.FileExists( path ) )
 			return null;
 
-		string[] lines = FileSystem.Data.ReadAllText( path ).Split( '\n', StringSplitOptions.RemoveEmptyEntries );
+		string[] lines = PlayerData.Files.ReadAllText( path ).Split( '\n', StringSplitOptions.RemoveEmptyEntries );
 		if ( lines.Length == 0 || !long.TryParse( lines[0], out long written ) )
 			return null;
 

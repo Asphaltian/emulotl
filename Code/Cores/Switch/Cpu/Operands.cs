@@ -29,21 +29,22 @@ public struct Inst
 
 public interface IOp
 {
-	static abstract void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i );
+	static abstract void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i );
 }
 
 public interface IShared : IOp { }
 
 public interface IIndex
 {
-	static virtual bool IsHeld => false;
 	static virtual int Of( ref Frame i ) => throw new NotSupportedException();
 	static virtual ulong Read( ulong[] x, ref Frame i ) => throw new NotSupportedException();
 	static virtual void Write( ulong[] x, ref Frame i, ulong value ) => throw new NotSupportedException();
-	static virtual ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => throw new NotSupportedException();
-	static virtual void SetBits( ulong[] v, ref Frame i, ulong value ) => throw new NotSupportedException();
-	static virtual float Single( ulong[] v, ref Frame i ) => throw new NotSupportedException();
-	static virtual void SetSingle( ulong[] v, ref Frame i, float value ) => throw new NotSupportedException();
+	static virtual ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => throw new NotSupportedException();
+	static virtual void SetBits( Float4[] v, ref Frame i, ulong value ) => throw new NotSupportedException();
+	static virtual float Single( Float4[] v, ref Frame i ) => throw new NotSupportedException();
+	static virtual void SetSingle( Float4[] v, ref Frame i, float value ) => throw new NotSupportedException();
+	static virtual Float4 Whole( Float4[] v, ref Frame i ) => throw new NotSupportedException();
+	static virtual void SetWhole( Float4[] v, ref Frame i, Float4 value ) => throw new NotSupportedException();
 }
 
 public interface INumber
@@ -63,16 +64,22 @@ public struct RegD : IIndex
 	public static void Write( ulong[] x, ref Frame i, ulong value ) => Reg.Set( x, i.D, value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => v[i.D * 2] & L.Mask;
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( v[i.D] );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => Vector.Set( v, i.D, value, 0 );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => v[i.D] = Vector.Of( value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => Fp.F32( v[i.D * 2] );
+	public static float Single( Float4[] v, ref Frame i ) => v[i.D].X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value ) => Vector.Set( v, i.D, Fp.Bits( value ), 0 );
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => v[i.D] = Float4.CreateScalar( value );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 Whole( Float4[] v, ref Frame i ) => v[i.D];
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value ) => v[i.D] = value;
 }
 
 public struct RegN : IIndex
@@ -87,16 +94,22 @@ public struct RegN : IIndex
 	public static void Write( ulong[] x, ref Frame i, ulong value ) => Reg.Set( x, i.N, value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => v[i.N * 2] & L.Mask;
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( v[i.N] );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => Vector.Set( v, i.N, value, 0 );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => v[i.N] = Vector.Of( value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => Fp.F32( v[i.N * 2] );
+	public static float Single( Float4[] v, ref Frame i ) => v[i.N].X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value ) => Vector.Set( v, i.N, Fp.Bits( value ), 0 );
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => v[i.N] = Float4.CreateScalar( value );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 Whole( Float4[] v, ref Frame i ) => v[i.N];
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value ) => v[i.N] = value;
 }
 
 public struct RegM : IIndex
@@ -111,16 +124,22 @@ public struct RegM : IIndex
 	public static void Write( ulong[] x, ref Frame i, ulong value ) => Reg.Set( x, i.M, value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => v[i.M * 2] & L.Mask;
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( v[i.M] );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => Vector.Set( v, i.M, value, 0 );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => v[i.M] = Vector.Of( value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => Fp.F32( v[i.M * 2] );
+	public static float Single( Float4[] v, ref Frame i ) => v[i.M].X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value ) => Vector.Set( v, i.M, Fp.Bits( value ), 0 );
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => v[i.M] = Float4.CreateScalar( value );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 Whole( Float4[] v, ref Frame i ) => v[i.M];
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value ) => v[i.M] = value;
 }
 
 public struct RegA : IIndex
@@ -135,16 +154,22 @@ public struct RegA : IIndex
 	public static void Write( ulong[] x, ref Frame i, ulong value ) => Reg.Set( x, i.A, value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => v[i.A * 2] & L.Mask;
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( v[i.A] );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => Vector.Set( v, i.A, value, 0 );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => v[i.A] = Vector.Of( value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => Fp.F32( v[i.A * 2] );
+	public static float Single( Float4[] v, ref Frame i ) => v[i.A].X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value ) => Vector.Set( v, i.A, Fp.Bits( value ), 0 );
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => v[i.A] = Float4.CreateScalar( value );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 Whole( Float4[] v, ref Frame i ) => v[i.A];
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value ) => v[i.A] = value;
 }
 
 public struct Imm : INumber { [MethodImpl( AggressiveInlining )] public static ulong Of( ref Frame i ) => i.Imm; }
@@ -210,22 +235,32 @@ public struct Register<K> : IIndex where K : struct
 	public static int Of( ref Frame i ) => Unsafe.SizeOf<K>() - 1;
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Read( ulong[] x, ref Frame i ) => Reg.Get( x, Unsafe.SizeOf<K>() - 1 );
+	public static ulong Read( ulong[] x, ref Frame i ) => Unsafe.SizeOf<K>() - 1 == ArmThread.ZR ? 0 : x[Unsafe.SizeOf<K>() - 1];
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => Reg.Set( x, Unsafe.SizeOf<K>() - 1, value );
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( Unsafe.SizeOf<K>() - 1 != ArmThread.ZR )
+			x[Unsafe.SizeOf<K>() - 1] = value;
+	}
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => v[(Unsafe.SizeOf<K>() - 1) * 2] & L.Mask;
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( v[Unsafe.SizeOf<K>() - 1] );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => Vector.Set( v, Unsafe.SizeOf<K>() - 1, value, 0 );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => v[Unsafe.SizeOf<K>() - 1] = Vector.Of( value );
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => Fp.F32( v[(Unsafe.SizeOf<K>() - 1) * 2] );
+	public static float Single( Float4[] v, ref Frame i ) => v[Unsafe.SizeOf<K>() - 1].X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value ) => Vector.Set( v, Unsafe.SizeOf<K>() - 1, Fp.Bits( value ), 0 );
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => v[Unsafe.SizeOf<K>() - 1] = Float4.CreateScalar( value );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 Whole( Float4[] v, ref Frame i ) => v[Unsafe.SizeOf<K>() - 1];
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value ) => v[Unsafe.SizeOf<K>() - 1] = value;
 }
 
 public interface ISize

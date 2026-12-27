@@ -17,8 +17,9 @@ public sealed class CheatList : IToggleList
 	private readonly string _activePath;
 	private readonly List<string> _masters = [];
 	private readonly List<Cheat> _cheats = [];
+	private readonly List<ToggleCategory> _categories = [];
 
-	public IReadOnlyList<ToggleItem> Items => _cheats;
+	public IReadOnlyList<ToggleCategory> Categories => _categories;
 
 	private IReadOnlyList<string> ActiveCodes
 	{
@@ -34,11 +35,13 @@ public sealed class CheatList : IToggleList
 		_activePath = activePath;
 		HashSet<string> active = [.. ReadActive( activePath )];
 		string heading = null;
+		ToggleCategory category = null;
 		foreach ( (string name, string code) in Parse( text ) )
 		{
 			if ( string.IsNullOrWhiteSpace( code ) )
 			{
 				heading = name;
+				category = null;
 				continue;
 			}
 
@@ -48,10 +51,15 @@ public sealed class CheatList : IToggleList
 			if ( kind != CheatKind.Cheat )
 				continue;
 
-			if ( heading != null )
-				_cheats.Add( new Cheat( heading, null ) { IsHeading = true } );
-			heading = null;
-			_cheats.Add( new Cheat( name, code ) { IsOn = active.Contains( code ) } );
+			if ( category is null )
+			{
+				category = new ToggleCategory( heading, [] );
+				_categories.Add( category );
+			}
+
+			Cheat cheat = new( name, code ) { IsOn = active.Contains( code ) };
+			_cheats.Add( cheat );
+			category.Items.Add( cheat );
 		}
 	}
 
@@ -63,14 +71,14 @@ public sealed class CheatList : IToggleList
 
 	public static IReadOnlyList<string> ReadActive( GameEntry game ) => ReadActive( ActivePathOf( game ) );
 
-	private static string[] ReadActive( string path ) => FileSystem.Data.FileExists( path )
-		? FileSystem.Data.ReadAllText( path ).Split( '\n', StringSplitOptions.RemoveEmptyEntries )
+	private static string[] ReadActive( string path ) => PlayerData.Files.FileExists( path )
+		? PlayerData.Files.ReadAllText( path ).Split( '\n', StringSplitOptions.RemoveEmptyEntries )
 		: [];
 
 	public void Apply( EmulatorComponent emulator )
 	{
-		FileSystem.Data.CreateDirectory( System.IO.Path.GetDirectoryName( _activePath ) );
-		FileSystem.Data.WriteAllText( _activePath, string.Join( '\n', ActiveCodes ) );
+		PlayerData.Files.CreateDirectory( System.IO.Path.GetDirectoryName( _activePath ) );
+		PlayerData.Files.WriteAllText( _activePath, string.Join( '\n', ActiveCodes ) );
 		emulator.ApplyCheats( ActiveCodes );
 	}
 
@@ -81,8 +89,8 @@ public sealed class CheatList : IToggleList
 	private static async Task<string> LoadTextAsync( GameEntry game )
 	{
 		string path = PathOf( game ) + Extension;
-		if ( FileSystem.Data.FileExists( path ) )
-			return FileSystem.Data.ReadAllText( path );
+		if ( PlayerData.Files.FileExists( path ) )
+			return PlayerData.Files.ReadAllText( path );
 
 		string folder = Uri.EscapeDataString( SystemRegistry.ById( game.SystemId ).LibretroPlatform );
 		IndexSource source = new( "libretro/libretro-database", $"cht/{folder}", Extension, $"{CacheRoot}/{game.SystemId}/index.txt" );
@@ -99,7 +107,7 @@ public sealed class CheatList : IToggleList
 
 		response.EnsureSuccessStatusCode();
 		string text = await response.Content.ReadAsStringAsync();
-		FileSystem.Data.WriteAllText( path, text );
+		PlayerData.Files.WriteAllText( path, text );
 		return text;
 	}
 

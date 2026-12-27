@@ -62,19 +62,13 @@ public abstract class ModalPanel : PanelComponent
 			return;
 		}
 
-		var nav = _input.Tick();
-		if ( nav.Any )
-			OnNavigate( nav );
+		MenuInput input = MenuInput.Read( _input );
+		if ( input.Nav.Any )
+			OnNavigate( input.Nav );
 
-		if ( Input.Pressed( "UI_Accept" ) )
-		{
-			FocusInput.SetGamepad();
+		if ( input.Accept )
 			OnAccept();
-		}
-		else if ( Input.Pressed( "UI_Back" ) )
-		{
-			FocusInput.SetGamepad();
+		else if ( input.Back )
 			OnBack();
-		}
 	}
 }

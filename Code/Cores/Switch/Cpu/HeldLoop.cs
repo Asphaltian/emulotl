@@ -17,11 +17,13 @@ public sealed class HeldLoop
 
 	private static readonly Type[] _floatSlots =
 	[
-		typeof( HolderS0<> ), typeof( HolderS1<> ), typeof( HolderS2<> ), typeof( HolderS3<> ),
-		typeof( HolderS4<> ), typeof( HolderS5<> ), typeof( HolderS6<> ), typeof( HolderS7<> ),
-		typeof( HolderS8<> ), typeof( HolderS9<> ), typeof( HolderS10<> ), typeof( HolderS11<> ),
-		typeof( HolderS12<> ), typeof( HolderS13<> ), typeof( HolderS14<> ), typeof( HolderS15<> ),
+		typeof( HolderV0<> ), typeof( HolderV1<> ), typeof( HolderV2<> ), typeof( HolderV3<> ),
+		typeof( HolderV4<> ), typeof( HolderV5<> ), typeof( HolderV6<> ), typeof( HolderV7<> ),
+		typeof( HolderV8<> ), typeof( HolderV9<> ), typeof( HolderV10<> ), typeof( HolderV11<> ),
+		typeof( HolderV12<> ), typeof( HolderV13<> ), typeof( HolderV14<> ), typeof( HolderV15<> ),
 	];
+
+	private static readonly Type[] _allOf = [typeof( AllOf1<,> ), typeof( AllOf2<,> ), typeof( AllOf3<,> ), typeof( AllOf4<,> ), typeof( AllOf5<,> )];
 
 	[SkipHotload]
 	private static readonly HashSet<Type> _integerNodes =
@@ -32,13 +34,14 @@ public sealed class HeldLoop
 		typeof( CompareIf<,,,,,> ), typeof( Load<,,,,> ), typeof( LoadAcquire<,,> ), typeof( Store<,,> ), typeof( LoadPair<,,,,> ), typeof( StorePair<,,,> ),
 		typeof( RegisterZero<,> ), typeof( BitClear<,> ), typeof( RegValue<> ), typeof( ShiftedValue<,,,> ), typeof( ExtendedValue<,,> ), typeof( AtOffset<,> ),
 		typeof( BeforeIndex<,> ), typeof( AfterIndex<,> ), typeof( AtRegister<,> ),
+		typeof( LoadExclusive<,,> ), typeof( LoadExclusivePair<,,,> ), typeof( StoreExclusive<,,,> ), typeof( StoreExclusivePair<,,,,> ),
 	];
 
 	[SkipHotload]
 	private static readonly HashSet<Type> _readingNodes =
 	[
-		typeof( Store<,,> ), typeof( StorePair<,,,> ), typeof( StoreVector<,,> ), typeof( StoreVectorPair<,,,> ), typeof( RegisterZero<,> ),
-		typeof( BitClear<,> ),
+		typeof( Store<,,> ), typeof( StorePair<,,,> ), typeof( StoreVector<,,> ), typeof( StoreVectorPair<,,,> ), typeof( StoreQuad<,,> ), typeof( StoreQuadPair<,,,> ),
+		typeof( RegisterZero<,> ), typeof( BitClear<,> ), typeof( StoreExclusive<,,,> ), typeof( StoreExclusivePair<,,,,> ),
 	];
 
 	[SkipHotload]
@@ -219,7 +222,9 @@ public sealed class HeldLoop
 	public static bool IsInteger( Type definition ) => _integerNodes.Contains( definition );
 
 	public static bool IsTarget( Type argument, Type definition ) => argument == typeof( RegD ) && !_readingNodes.Contains( definition )
-		|| argument == typeof( RegA ) && (definition == typeof( LoadPair<,,,,> ) || definition == typeof( LoadVectorPair<,,,> ))
+		|| argument == typeof( RegA ) && (definition == typeof( LoadPair<,,,,> ) || definition == typeof( LoadVectorPair<,,,> )
+			|| definition == typeof( LoadQuadPair<,,,> ) || definition == typeof( LoadExclusivePair<,,,> ))
+		|| argument == typeof( RegM ) && (definition == typeof( StoreExclusive<,,,> ) || definition == typeof( StoreExclusivePair<,,,,> ))
 		|| argument == typeof( RegN ) && (definition == typeof( BeforeIndex<,> ) || definition == typeof( AfterIndex<,> ));
 
 	private static Kind GetKind( in TypeTree.Node node, int index, bool isSingle )
@@ -271,7 +276,7 @@ public sealed class HeldLoop
 			}
 		}
 
-		return (TypeTree.Balance( TypeTree.Both, typeof( Nothing ), enter ), TypeTree.Balance( TypeTree.Both, typeof( Nothing ), leave ));
+		return (TypeTree.Balance( RegionBuilder.Both, typeof( Nothing ), enter ), TypeTree.Balance( RegionBuilder.Both, typeof( Nothing ), leave ));
 	}
 
 	public Type GetCondition()
@@ -284,7 +289,7 @@ public sealed class HeldLoop
 				conditions.Add( TypeTree.Make( typeof( IsSingleOnly<> ), KeptRegisters.MakePlace( register ) ) );
 		}
 
-		return TypeTree.Balance( TypeTree.AllOf, typeof( Always ), conditions );
+		return TypeTree.Balance( _allOf, typeof( Always ), conditions );
 	}
 
 	private uint FindReplaced()

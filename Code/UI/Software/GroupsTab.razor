@@ -1,0 +1,308 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	@if ( _paths != null )
+	{
+		<SoftwarePicker @ref=Picker
+			Page=@Page
+			Games=@Games
+			Paths=@_paths
+			Consent=@(_opened is null ? "#prompt.next" : "#prompt.save")
+			Confirmed=@FinishPicking
+			Blocked=@Blocked />
+	}
+	else if ( _opened != null )
+	{
+		<RailGrid @ref=Content
+			Rail=@OpenedRail
+			RailPressed=@EditGroup
+			Games=@_software
+			Status="#groups.nosoftware"
+			Chosen=@Chosen
+			Launching=@Launching
+			Blocked=@Blocked />
+	}
+	else if ( Groups.Count == 0 )
+	{
+		<div class="empty-page">
+			<SvgPanel Src="/ui/picture-groups.svg" class="empty-picture" />
+			<div class="empty-text">#groups.about</div>
+			<PageButton Label="#groups.create" Focused=@(!Blocked) Clicked=@CreateWithMouse />
+		</div>
+	}
+	else
+	{
+		<div class="group-page">
+			<div class="group-list" @ref=Tiles>
+				@for ( int i = 0; i < Groups.Count; i++ )
+				{
+					int index = i;
+					<GroupTile Group=@Groups[index] Games=@Games Focused=@(!_onRail && !Blocked && index == _selected) Clicked=@(() => ClickTile( index )) />
+				}
+			</div>
+			<ButtonRail Items=@ListRail Selected=@(_onRail && !Blocked ? 0 : -1) Clicked=@((int item) => CreateWithMouse()) />
+		</div>
+	}
+</root>
+
+@code
+{
+	private const float TileStride = 375f + 28f;
+	private const float ScrollMargin = 24f;
+
+	private const int EditSoftware = 0;
+	private const int EditName = 1;
+
+	private static readonly RailItem[] ListRail = [new( "/ui/rail-group.svg", "#groups.create" )];
+	private static readonly RailItem[] OpenedRail = [new( "/ui/rail-edit.svg", "#groups.edit" )];
+	private static readonly string[] EditLabels = ["#groups.software", "#groups.rename", "#groups.delete"];
+
+	[Parameter] public AllSoftwarePage Page { get; set; }
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; } = [];
+	[Parameter] public Action<GameEntry> Chosen { get; set; }
+	[Parameter] public bool Launching { get; set; }
+	[Parameter] public bool Blocked { get; set; }
+
+	private SoftwarePicker Picker { get; set; }
+	private RailGrid Content { get; set; }
+	private Panel Tiles { get; set; }
+
+	private SoftwareGroup _opened;
+	private List<string> _paths;
+	private List<GameEntry> _software = [];
+	private IReadOnlyList<GameEntry> _foundGames;
+	private int _selected;
+	private int _version;
+	private bool _onRail;
+
+	private static List<SoftwareGroup> Groups => SoftwareGroups.All;
+
+	private bool IsList => _paths is null && _opened is null;
+	private bool IsOnTile => IsList && !_onRail && Groups.Count > 0;
+	private int Columns => Math.Max( 1, (int)(Tiles.Box.RectInner.Width * ScaleFromScreen / TileStride) );
+
+	public GameEntry SelectedGame => _paths is null && _opened != null ? Content?.SelectedGame : null;
+
+	public string Title => _paths is null ? _opened?.Name : _opened is null ? "#groups.select" : "#groups.software";
+
+	public string Subtitle => _paths is null ? null : _opened?.Name;
+
+	public HintSet Hints => new( IsOnTile ? "#groups.delete" : null, "#prompt.back", SelectedGame is null ? "#prompt.ok" : "#prompt.start" );
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		if ( _foundGames == Games )
+			return;
+
+		_foundGames = Games;
+		FindSoftware();
+	}
+
+	public void Update( MenuInput input )
+	{
+		if ( input.Back )
+		{
+			GoBack();
+			return;
+		}
+
+		if ( input.Nav.Any )
+			Navigate( input.Nav );
+
+		if ( input.Accept )
+			Accept();
+		else if ( input.Options && IsOnTile )
+			AskToDelete( Groups[_selected] );
+	}
+
+	private void Navigate( FocusInput.NavTriggers nav )
+	{
+		if ( _paths != null )
+			Picker?.Navigate( nav );
+		else if ( _opened != null )
+			Content?.Navigate( nav );
+		else if ( Groups.Count > 0 && Tiles.IsValid() )
+			MoveTile( nav );
+	}
+
+	private void Accept()
+	{
+		if ( _paths != null )
+			Picker?.Accept();
+		else if ( _opened != null )
+			Content?.Accept();
+		else if ( IsOnTile )
+			OpenGroup( Groups[_selected] );
+		else
+			CreateGroup();
+	}
+
+	private void GoBack()
+	{
+		if ( _paths != null )
+		{
+			if ( Picker?.GoBack() == true )
+				return;
+			_paths = null;
+		}
+		else if ( _opened != null )
+		{
+			_opened = null;
+		}
+		else
+		{
+			Page.Close();
+			return;
+		}
+
+		Sound.Play( UiSound.Back );
+	}
+
+	private void MoveTile( FocusInput.NavTriggers nav )
+	{
+		if ( _onRail )
+		{
+			if ( nav.Right )
+				FocusRail( false );
+			return;
+		}
+
+		if ( nav.Left && _selected % Columns == 0 )
+		{
+			FocusRail( true );
+			return;
+		}
+
+		int step = nav.Left ? -1 : nav.Right ? 1 : nav.Up ? -Columns : Columns;
+		int next = _selected + step;
+		bool leavesRow = nav.Right && next % Columns == 0;
+		if ( leavesRow || next < 0 || next / Columns > (Groups.Count - 1) / Columns )
+			return;
+
+		SelectTile( Math.Min( next, Groups.Count - 1 ) );
+	}
+
+	private void SelectTile( int index )
+	{
+		if ( _selected == index )
+			return;
+
+		_selected = index;
+		Sound.Play( UiSound.Move );
+		Rect tile = Tiles.GetChild( index ).Box.Rect;
+		Rect view = Tiles.Box.Rect;
+		float margin = ScrollMargin * ScaleToScreen;
+		float top = tile.Top - view.Top + Tiles.ScrollOffset.y;
+		Tiles.ScrollTo( new Vector2( 0f, Tiles.ScrollOffset.y.Clamp( top + tile.Height + margin - view.Height, top - margin ) ) );
+	}
+
+	private void FocusRail( bool onRail )
+	{
+		_onRail = onRail;
+		Sound.Play( UiSound.Move );
+	}
+
+	private void ClickTile( int index )
+	{
+		FocusInput.SetMouse();
+		_onRail = false;
+		_selected = index;
+		OpenGroup( Groups[index] );
+	}
+
+	private void OpenGroup( SoftwareGroup group )
+	{
+		_opened = group;
+		FindSoftware();
+		Sound.Play( UiSound.Press );
+	}
+
+	private void FindSoftware() => _software = _opened?.Find( Games ) ?? [];
+
+	private void CreateWithMouse()
+	{
+		FocusInput.SetMouse();
+		CreateGroup();
+	}
+
+	private void CreateGroup()
+	{
+		bool canCreate = Groups.Count < SoftwareGroups.MaxGroups;
+		Sound.Play( canCreate ? UiSound.Press : UiSound.Denied );
+		if ( canCreate )
+			_paths = [];
+	}
+
+	private void EditGroup( int item ) => Page.Options.OpenActions( "#groups.edit", EditLabels, ChooseEdit );
+
+	private void ChooseEdit( int choice )
+	{
+		if ( choice == EditSoftware )
+			_paths = [.. _opened.Paths];
+		else if ( choice == EditName )
+			AskName( _opened.Name, Rename );
+		else
+			AskToDelete( _opened );
+	}
+
+	private void FinishPicking()
+	{
+		if ( _opened is null )
+		{
+			AskName( Game.Language.GetPhrase( "groups.name", new() { { "number", Groups.Count + 1 } } ), AddGroup );
+			return;
+		}
+
+		_opened.Paths = _paths;
+		_paths = null;
+		FindSoftware();
+		Save();
+	}
+
+	private static void AskName( string name, Action<string> named )
+	{
+		TextPrompt prompt = new() { Header = "#groups.entername", MinLength = 1, MaxLength = SoftwareGroups.MaxNameLength, ShowsLength = true };
+		KeyboardScreen.Current.Ask( prompt, name, named );
+	}
+
+	private void AddGroup( string name )
+	{
+		Groups.Add( new SoftwareGroup { Name = name, Paths = _paths } );
+		_paths = null;
+		_selected = Groups.Count - 1;
+		_onRail = false;
+		Save();
+	}
+
+	private void Rename( string name )
+	{
+		_opened.Name = name;
+		Save();
+	}
+
+	private void AskToDelete( SoftwareGroup group )
+		=> Page.Question.Open( "#groups.delete.message", "#groups.delete.detail", "#prompt.cancel", "#prompt.delete", () => Delete( group ) );
+
+	private void Delete( SoftwareGroup group )
+	{
+		Groups.Remove( group );
+		_opened = null;
+		_selected = Math.Clamp( _selected, 0, Math.Max( 0, Groups.Count - 1 ) );
+		Save();
+	}
+
+	private void Save()
+	{
+		_version++;
+		SoftwareGroups.Save();
+	}
+
+	protected override int BuildHash() => HashCode.Combine(
+		HashCode.Combine( Games, Launching, Blocked, FocusInput.UseGamepad ),
+		HashCode.Combine( _opened, _paths, _software, _selected, _version, _onRail ) );
+}

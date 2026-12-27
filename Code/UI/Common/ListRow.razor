@@ -19,22 +19,15 @@
 	}
 	@if ( Level is { } level )
 	{
-		<div class="list-row-slider" onmousedown=@Slide onmousemove=@Drag>
-			<div class="list-row-track">
-				<div class="list-row-fill" style="width: @(level * 100 / LevelCount)%" />
-			</div>
-			<div class="list-row-grip" style="left: @(level * 100 / LevelCount)%" />
-		</div>
+		<LevelSlider Level=@level LevelCount=@LevelCount Changed=@LevelChanged class="list-row-slider" />
 	}
 	else if ( IsToggle )
 	{
-		<div class="@(On ? "list-row-switch on" : "list-row-switch")">
-			<div class="list-row-knob" />
-		</div>
+		<ToggleSwitch On=@On class="list-row-switch" />
 	}
-	else if ( On )
+	else if ( Mark != null )
 	{
-		<SvgPanel Src="/ui/row-check.svg" class="list-row-check" />
+		<SvgPanel Src=@Mark class="list-row-mark" />
 	}
 </root>
 
@@ -46,6 +39,7 @@
 	[Parameter] public bool IsToggle { get; set; }
 	[Parameter] public bool IsLiteral { get; set; }
 	[Parameter] public bool On { get; set; }
+	[Parameter] public string Mark { get; set; }
 	[Parameter] public int? Level { get; set; }
 	[Parameter] public int LevelCount { get; set; }
 	[Parameter] public Action<int> LevelChanged { get; set; }
@@ -57,23 +51,7 @@
 	private bool ShowFocus => Focused && !Pressed && FocusInput.UseGamepad;
 	private string RootClass => "list-row" + (ShowFocus ? " focused" : "") + (Pressed ? " pressed" : "");
 
-	private void Slide( PanelEvent e )
-	{
-		if ( e is not MousePanelEvent { This: { } slider } mouse )
-			return;
-
-		int level = (int)MathF.Round( mouse.LocalPosition.x / slider.Box.Rect.Width * LevelCount );
-		if ( level.Clamp( 0, LevelCount ) != Level )
-			LevelChanged?.Invoke( level.Clamp( 0, LevelCount ) );
-	}
-
-	private void Drag( PanelEvent e )
-	{
-		if ( e.This.HasActive )
-			Slide( e );
-	}
-
 	protected override int BuildHash() => HashCode.Combine(
 		HashCode.Combine( Label, Detail, Value, IsToggle, On, Level ),
-		HashCode.Combine( Focused, Pressed, FocusInput.UseGamepad ) );
+		HashCode.Combine( Mark, Focused, Pressed, FocusInput.UseGamepad ) );
 }

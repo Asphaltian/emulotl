@@ -68,7 +68,7 @@ internal static class LibretroDb
 		string crc = hashes?.Crc;
 
 		Dat noIntro = await GetDatAsync( platform, NoIntro, null );
-		Release known = noIntro?.Find( crc, game.NoIntroName, game.DisplayTitle );
+		Release known = noIntro?.Find( crc, game.NoIntroName, game.CatalogTitle );
 
 		Task<string> developer = GetValueAsync( platform, "developer", "developer", game, known, crc );
 		Task<string> publisher = GetValueAsync( platform, "publisher", "publisher", game, known, crc );
@@ -105,7 +105,7 @@ internal static class LibretroDb
 	private static async Task<string> GetValueAsync( string platform, string folder, string property, GameEntry game, Release known, string crc )
 	{
 		Dat dat = await GetDatAsync( platform, folder, property );
-		return dat?.Find( crc, known?.Name, game.NoIntroName, game.DisplayTitle )?.Value;
+		return dat?.Find( crc, known?.Name, game.NoIntroName, game.CatalogTitle )?.Value;
 	}
 
 	private static async Task<Dat> GetDatAsync( string platform, string folder, string property )
@@ -131,9 +131,9 @@ internal static class LibretroDb
 		string cachePath = $"{CacheDirectory}/{folder}/{platform}.dat";
 		string text;
 
-		if ( FileSystem.Data.FileExists( cachePath ) )
+		if ( PlayerData.Files.FileExists( cachePath ) )
 		{
-			text = FileSystem.Data.ReadAllText( cachePath );
+			text = PlayerData.Files.ReadAllText( cachePath );
 		}
 		else
 		{
@@ -143,8 +143,8 @@ internal static class LibretroDb
 
 			response.EnsureSuccessStatusCode();
 			text = await response.Content.ReadAsStringAsync();
-			FileSystem.Data.CreateDirectory( $"{CacheDirectory}/{folder}" );
-			FileSystem.Data.WriteAllText( cachePath, text );
+			PlayerData.Files.CreateDirectory( $"{CacheDirectory}/{folder}" );
+			PlayerData.Files.WriteAllText( cachePath, text );
 		}
 
 		return await GameTask.RunInThreadAsync( () => Parse( text, property ) );

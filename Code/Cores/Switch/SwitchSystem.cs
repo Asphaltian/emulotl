@@ -22,6 +22,7 @@ public static class SwitchSystem
 		ClockRate = (int)Kernel.CyclesPerSecond,
 		CyclesPerFrame = (int)Kernel.CyclesPerFrame,
 		FramesAhead = 2,
+		MostFramesAhead = 4,
 		Buttons =
 		[
 			new InputButton( "A", "Switch_A" ),

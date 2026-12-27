@@ -5,7 +5,7 @@ namespace Emulotl;
 
 public abstract class ListPage : Panel
 {
-	public const int RowsPerPage = 8;
+	private const int RowsPerPage = 8;
 
 	protected const float RowHeight = 88f;
 
@@ -25,11 +25,9 @@ public abstract class ListPage : Panel
 	protected string Title => $"#{Topic}.title";
 	protected string Status => $"#{Topic}.{(IsBusy ? "loading" : HasLoaded ? "empty" : "failed")}";
 
-	public abstract void Activate();
+	protected abstract void Activate();
 
 	protected abstract Task LoadAsync();
-
-	protected virtual bool IsHeading( int row ) => false;
 
 	public void Open()
 	{
@@ -39,22 +37,41 @@ public abstract class ListPage : Panel
 
 	public void Close() => IsOpen = false;
 
-	public void Select( int step )
+	public virtual void Update( MenuInput input )
 	{
-		if ( !HasItems )
+		Move( input );
+		if ( input.Accept )
+			Activate();
+		else if ( input.Back )
+			Leave();
+	}
+
+	public virtual void Leave()
+	{
+		Sound.Play( UiSound.Back );
+		Close();
+	}
+
+	protected void Move( MenuInput input )
+	{
+		int step = (input.Nav.Down ? 1 : 0) - (input.Nav.Up ? 1 : 0) + input.PageStep * RowsPerPage;
+		if ( Count == 0 || step == 0 )
 			return;
 
 		int next = Math.Clamp( SelectedRow + step, 0, Count - 1 );
-		if ( IsHeading( next ) )
-			next += step == -1 && next > 0 ? -1 : 1;
-
 		if ( next == SelectedRow )
 			return;
 
 		SelectedRow = next;
-		bool showsHeading = step < 0 && next > 0 && IsHeading( next - 1 );
-		ScrollFade.ShowRow( Rows, showsHeading ? next - 1 : next, Count );
+		ScrollFade.ShowRow( Rows, next, Count );
 		Sound.Play( UiSound.Move );
+	}
+
+	protected void SelectFirst()
+	{
+		SelectedRow = 0;
+		if ( Rows.IsValid() )
+			Rows.ScrollTo( Vector2.Zero );
 	}
 
 	protected void Hover( int row )
@@ -78,8 +95,8 @@ public abstract class ListPage : Panel
 		try
 		{
 			await work();
-			if ( SelectedRow >= Count || IsHeading( SelectedRow ) )
-				SelectedRow = HasItems && IsHeading( 0 ) ? 1 : 0;
+			if ( SelectedRow >= Count )
+				SelectedRow = 0;
 		}
 		catch ( Exception ex )
 		{

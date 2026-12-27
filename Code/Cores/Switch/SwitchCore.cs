@@ -56,11 +56,11 @@ public sealed class SwitchCore : IEmulatorCore
 		Stop();
 		_shownVersion = 0;
 		IProgram program = ReadProgram();
-		FileSystem.Data.CreateDirectory( ShaderRoot );
-		_renderer = new Renderer( new PipelineArchive( FileSystem.Data, $"{ShaderRoot}/{program.SaveName}.bin" ) );
+		PlayerData.Files.CreateDirectory( ShaderRoot );
+		_renderer = new Renderer( new PipelineArchive( PlayerData.Files, $"{ShaderRoot}/{program.SaveName}.bin" ) );
 		_renderer.Queue.Blocked = RequestPlay;
 		_screen.Plans = _renderer.Queue;
-		_console = new SwitchConsole( FileSystem.Data, FileSystem.Mounted.ReadAllBytes( FontPath ).ToArray(), program, _renderer ) { Language = _language, IsHandheld = _isHandheld };
+		_console = new SwitchConsole( PlayerData.Files, FileSystem.Mounted.ReadAllBytes( FontPath ).ToArray(), program, _renderer ) { Language = _language, IsHandheld = _isHandheld };
 		if ( !string.IsNullOrEmpty( _playerName ) )
 			_console.PlayerName = _playerName;
 	}
@@ -71,10 +71,10 @@ public sealed class SwitchCore : IEmulatorCore
 		if ( GamePackage.OpenFiles( file ) is not { } files )
 			return new HomebrewProgram( _fileName, FileReading.ReadAll( file ) );
 
-		KeySet keys = KeySet.Open( FileSystem.Data );
+		KeySet keys = KeySet.Open( PlayerData.Files );
 		List<GamePackage> packages = GamePackage.ReadAll( files, keys );
 		GamePackage game = GamePackage.FindGame( packages ) ?? throw new InvalidDataException( "The package holds no game" );
-		return new GameProgram( game, UpdateFinder.Find( FileSystem.Data, packages, game, keys, out _update ) );
+		return new GameProgram( game, UpdateFinder.Find( PlayerData.Files, packages, game, keys, out _update ) );
 	}
 
 	public void Stop()

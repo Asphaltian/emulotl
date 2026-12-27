@@ -5,34 +5,35 @@
 @inherits Panel
 
 <root class="@(Blocked ? "carousel-window selection-blocked" : "carousel-window")">
-	<div class="@TitleClass">@_shownTitle</div>
-
-	@foreach ( var item in Items )
+	@if ( ShowsTitle )
 	{
-		int index = item.Index;
+		<div class="@(Launching ? "carousel-title launching" : "carousel-title")" style="left: @(LeftOf( SelectedIndex ))px;"><Label Tokenize=@false Text=@Title /></div>
+	}
 
-		<div @key=@item.Key class="@ItemClass( item )" style="left: @(LeftFor( item.Offset ))px;" onclick=@(() => OnActivate?.Invoke( index ))>
-			<SelectionRing Active=@(!NavFocused && index == SelectedIndex) Gap=@(6f) />
-			@if ( item.IsViewMore )
+	@for ( int i = 0; i < Games.Count; i++ )
+	{
+		int index = i;
+		GameEntry game = Games[index];
+		<div @key=@game.Path class="@ItemClass( index )" style="left: @(LeftOf( index ))px;" onclick=@(() => OnActivate?.Invoke( index ))>
+			<SelectionRing Active=@IsFeatured( index ) Gap=@(6f) />
+			<GameCover Game=@game class="carousel-face" />
+			@if ( Launching && index == SelectedIndex )
 			{
-				<div class="view-more-title">#home.viewmore</div>
-				<ViewMoreCard Pressed=@ViewMorePressed class="carousel-face" />
-			}
-			else
-			{
-				<GameCover Game=@item.Game class="carousel-face" />
-				@if ( Launching && index == SelectedIndex )
-				{
-					<GameCover Game=@item.Game class="launch-art" />
-				}
+				<GameCover Game=@game class="launch-art" />
 			}
 		</div>
 	}
+
+	<div class="@(ItemClass( Games.Count ) + " view-more")" style="left: @(LeftOf( Games.Count ))px;" onclick=@(() => OnActivate?.Invoke( Games.Count ))>
+		<SelectionRing Active=@IsFeatured( Games.Count ) Gap=@(6f) />
+		<div class="view-more-title">#home.viewmore</div>
+		<ViewMoreCard Pressed=@ViewMorePressed class="carousel-face" />
+	</div>
 </root>
 
 @code
 {
-	[Parameter] public IReadOnlyList<HomeCarouselEntry> Items { get; set; }
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; }
 	[Parameter] public string Title { get; set; }
 	[Parameter] public int SelectedIndex { get; set; }
 	[Parameter] public bool NavFocused { get; set; }
@@ -41,42 +42,40 @@
 	[Parameter] public bool Blocked { get; set; }
 	[Parameter] public Action<int> OnActivate { get; set; }
 
-	private const float SelectedLeft = 210f;
-	private const float NormalCardWidth = 300f;
-	private const float FeaturedCardWidth = 420f;
-	private const float CardGap = 34f;
+	private const float SideMargin = 210f;
+	private const float NormalCardWidth = 330f;
+	private const float FeaturedCardWidth = 440f;
+	private const float CardStride = NormalCardWidth + 34f;
 
-	private string _shownTitle;
+	private float _width = 1920f;
 
-	private bool IsViewMoreSelected => SelectedIndex == Items.Count - 1;
+	private bool ShowsTitle => Title != null && !NavFocused;
 
-	private string TitleClass => "carousel-title" + (NavFocused || IsViewMoreSelected ? " hidden" : "") + (Launching ? " launching" : "");
-
-	protected override void OnParametersSet()
+	public override void Tick()
 	{
-		base.OnParametersSet();
+		base.Tick();
 
-		if ( Title != null )
-			_shownTitle = Title;
+		if ( Box.Rect.Width > 0f )
+			_width = MathF.Round( Box.Rect.Width * ScaleFromScreen );
 	}
 
-	private float LeftFor( int offset )
-	{
-		if ( offset <= 0 )
-			return SelectedLeft + (NormalCardWidth + CardGap) * offset;
+	private bool IsFeatured( int index ) => index == SelectedIndex && !NavFocused;
 
-		float anchorWidth = NavFocused ? NormalCardWidth : FeaturedCardWidth;
-		return SelectedLeft + anchorWidth + CardGap + (NormalCardWidth + CardGap) * (offset - 1);
+	private float LeftOf( int index )
+	{
+		float overflow = OffsetOf( Games.Count ) + NormalCardWidth - (_width - SideMargin * 2f);
+		return SideMargin + OffsetOf( index ) - MathF.Min( OffsetOf( SelectedIndex ), MathF.Max( 0f, overflow ) );
 	}
 
-	private string ItemClass( HomeCarouselEntry item )
+	private float OffsetOf( int index )
 	{
-		string name = "carousel-item";
-		if ( item.IsViewMore ) name += " view-more";
-		if ( item.Index == SelectedIndex && !NavFocused ) name += " featured";
-		if ( item.Index == SelectedIndex && Launching ) name += " launching";
-		return name;
+		bool followsFeatured = index > SelectedIndex && !NavFocused;
+		return index * CardStride + (followsFeatured ? FeaturedCardWidth - NormalCardWidth : 0f);
 	}
 
-	protected override int BuildHash() => HashCode.Combine( Items, Title, SelectedIndex, NavFocused, Launching, ViewMorePressed, Blocked );
+	private string ItemClass( int index ) => "carousel-item"
+		+ (IsFeatured( index ) ? " featured" : "")
+		+ (index == SelectedIndex && Launching ? " launching" : "");
+
+	protected override int BuildHash() => HashCode.Combine( HashCode.Combine( Games, Title, SelectedIndex, NavFocused ), Launching, ViewMorePressed, Blocked, _width );
 }

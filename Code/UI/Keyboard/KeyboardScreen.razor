@@ -94,12 +94,15 @@
 	public static KeyboardScreen Current { get; private set; }
 
 	public bool IsVisible { get; private set; }
+	public bool IsAsking => IsVisible || _asked != null;
 
 	private readonly FocusInput _input = new();
 	private RepeatingInput _erase;
 	private RepeatingInput _left;
 	private RepeatingInput _right;
 	private TextPrompt _prompt;
+	private TextPrompt _asked;
+	private Action<string> _answered;
 	private KeyboardLayout _layout = KeyboardLayout.Lower;
 	private Shift _shift;
 	private bool _hasSymbols;
@@ -115,7 +118,7 @@
 	private static EmulatorComponent Emulator => EmulatorComponent.Current;
 	private static bool ShowFocus => FocusInput.UseGamepad && Input.UsingController;
 	private bool CanSubmit => _length >= _prompt.MinLength;
-	private string RootClass => (IsVisible ? "visible" : "") + (_prompt is { IsInline: true } ? " inline" : "");
+	private string RootClass => (IsVisible ? "visible" : "") + (_prompt is { IsInline: true } ? " inline" : "") + (Emulator.IsValid() ? "" : " over-menu");
 
 	private string ShiftHint => _shift switch
 	{
@@ -136,9 +139,27 @@
 			Current = null;
 	}
 
+	public void Ask( TextPrompt prompt, string text, Action<string> answered )
+	{
+		_asked = prompt;
+		_answered = answered;
+		prompt.Give( new TextEdit( text, text.Length ) );
+	}
+
+	private void TakeAnswer()
+	{
+		if ( _asked is not { IsClosed: true } prompt )
+			return;
+
+		_asked = null;
+		if ( prompt.IsAccepted )
+			_answered( prompt.Text );
+	}
+
 	protected override void OnUpdate()
 	{
-		TextPrompt prompt = Emulator.IsValid() ? Emulator.Prompt as TextPrompt : null;
+		TakeAnswer();
+		TextPrompt prompt = _asked ?? (Emulator.IsValid() ? Emulator.Prompt as TextPrompt : null);
 		if ( prompt is null )
 		{
 			if ( IsVisible )

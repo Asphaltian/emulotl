@@ -1,0 +1,117 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	<SoftwareGrid @ref=Grid
+		Games=@Games
+		CardSize=@CardSize
+		Caption=@Caption
+		Note=@Note
+		Status=@Status
+		Checked=@Checked
+		CheckedCount=@(Checked?.Count ?? 0)
+		Focused=@(Focused && !_onRail)
+		Launching=@Launching
+		Blocked=@Blocked
+		Touched=@LeaveRail
+		Activated=@Accept />
+	<ButtonRail Items=@Rail
+		Active=@RailActive
+		Selected=@(Focused && _onRail && !Blocked ? _railIndex : -1)
+		Clicked=@ClickRail />
+</root>
+
+@code
+{
+	[Parameter] public RailItem[] Rail { get; set; } = [];
+	[Parameter] public int RailActive { get; set; }
+	[Parameter] public Action<int> RailPressed { get; set; }
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; } = [];
+	[Parameter] public Action<GameEntry> Chosen { get; set; }
+	[Parameter] public Action Touched { get; set; }
+	[Parameter] public float CardSize { get; set; } = 244f;
+	[Parameter] public string Caption { get; set; }
+	[Parameter] public string Note { get; set; }
+	[Parameter] public string Status { get; set; }
+	[Parameter] public ICollection<string> Checked { get; set; }
+	[Parameter] public bool Focused { get; set; } = true;
+	[Parameter] public bool Launching { get; set; }
+	[Parameter] public bool Blocked { get; set; }
+
+	private SoftwareGrid Grid { get; set; }
+
+	private bool _onRail;
+	private int _railIndex;
+
+	public GameEntry SelectedGame => _onRail ? null : Grid?.SelectedGame;
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		_onRail |= Games.Count == 0;
+	}
+
+	public bool Navigate( FocusInput.NavTriggers nav )
+	{
+		int step = (nav.Down ? 1 : 0) - (nav.Up ? 1 : 0);
+		if ( !_onRail )
+		{
+			if ( step != 0 )
+				Grid.MoveVertical( step );
+			if ( nav.Left && !Grid.MoveHorizontal( -1 ) )
+				FocusRail( true );
+			return !nav.Right || Grid.MoveHorizontal( 1 );
+		}
+
+		if ( step != 0 )
+			SelectRail( _railIndex + step );
+		if ( nav.Right && Games.Count == 0 )
+			return false;
+
+		if ( nav.Right )
+			FocusRail( false );
+		return true;
+	}
+
+	public void Accept()
+	{
+		if ( _onRail )
+			RailPressed?.Invoke( _railIndex );
+		else if ( Grid.SelectedGame is { } game )
+			Chosen?.Invoke( game );
+	}
+
+	private void SelectRail( int index )
+	{
+		if ( index == _railIndex || index < 0 || index >= Rail.Length )
+			return;
+
+		_railIndex = index;
+		Sound.Play( UiSound.Move );
+	}
+
+	private void FocusRail( bool onRail )
+	{
+		_onRail = onRail;
+		Sound.Play( UiSound.Move );
+	}
+
+	private void LeaveRail()
+	{
+		_onRail = false;
+		Touched?.Invoke();
+	}
+
+	private void ClickRail( int index )
+	{
+		FocusInput.SetMouse();
+		RailPressed?.Invoke( index );
+	}
+
+	protected override int BuildHash() => HashCode.Combine(
+		HashCode.Combine( Rail, RailActive, Games, CardSize, Caption, Note, Status ),
+		HashCode.Combine( Checked, Checked?.Count, Focused, Launching, Blocked, _onRail, _railIndex ) );
+}

@@ -1,0 +1,70 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits ModalPanel
+
+<root class="@RootClass">
+	<div class="page-title">#addsoftware.title</div>
+	<div class="page-rule top" />
+	<div class="page-rule bottom" />
+
+	<div class="page-body">
+		<div class="empty-page add-software">
+			<SvgPanel Src="/ui/picture-media.svg" class="empty-picture" />
+			<div class="empty-text">#addsoftware.about</div>
+			<PageButton Label=@(_copied ? "#addsoftware.copied" : "#addsoftware.copy") Focused=@true Clicked=@CopyWithMouse />
+			<div class="add-software-folder"><Label Tokenize=@false Text=@_folder /></div>
+			<div class="add-software-files">@_files</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	public static AddSoftwareModal Current { get; private set; }
+
+	protected override bool IsPage => true;
+
+	private string _folder;
+	private string _files;
+	private bool _copied;
+
+	protected override void OnEnabled()
+	{
+		base.OnEnabled();
+		Current = this;
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( Current == this )
+			Current = null;
+	}
+
+	public void Show()
+	{
+		_folder = GameEntry.GetUserFolder();
+		_files = Game.Language.GetPhrase( "addsoftware.files", new() { { "files", ListFiles() } } );
+		_copied = false;
+		Sound.Play( UiSound.Press );
+		Reveal();
+	}
+
+	private static string ListFiles() => string.Join( ", ", SystemRegistry.All.SelectMany( system => system.RomExtensions ).Select( extension => $".{extension}" ) );
+
+	private void CopyWithMouse()
+	{
+		FocusInput.SetMouse();
+		OnAccept();
+	}
+
+	protected override void OnAccept()
+	{
+		Sound.Play( UiSound.Press );
+		Clipboard.SetText( _folder );
+		_copied = true;
+	}
+
+	protected override int BuildHash() => HashCode.Combine( RootClass, _folder, _files, _copied );
+}

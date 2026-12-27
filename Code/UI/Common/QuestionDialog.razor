@@ -1,0 +1,77 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root class="@(IsOpen ? "dialog-root visible" : "dialog-root")">
+	<div class="dialog-shade" />
+
+	<div class="dialog">
+		<div class="dialog-message">
+			<div class="dialog-lead">@_message</div>
+			@if ( _detail != null )
+			{
+				<div class="dialog-detail">@_detail</div>
+			}
+		</div>
+		<div class="dialog-actions">
+			<DialogAction Label=@_refusal Focused=@(!_agrees) Hovered=@(() => Hover( false )) Clicked=@(() => Answer( false )) />
+			<DialogAction Label=@_consent Focused=@_agrees Hovered=@(() => Hover( true )) Clicked=@(() => Answer( true )) />
+		</div>
+	</div>
+</root>
+
+@code
+{
+	public bool IsOpen { get; private set; }
+
+	private string _message;
+	private string _detail;
+	private string _refusal;
+	private string _consent;
+	private Action _confirmed;
+	private bool _agrees;
+
+	public void Open( string message, string detail, string refusal, string consent, Action confirmed )
+	{
+		_message = message;
+		_detail = detail;
+		_refusal = refusal;
+		_consent = consent;
+		_confirmed = confirmed;
+		_agrees = false;
+		IsOpen = true;
+		Sound.Play( UiSound.Open );
+	}
+
+	public void Update( MenuInput input )
+	{
+		if ( input.Nav.Right && !_agrees || input.Nav.Left && _agrees )
+		{
+			_agrees = !_agrees;
+			Sound.Play( UiSound.Move );
+		}
+
+		if ( input.Accept )
+			Answer( _agrees );
+		else if ( input.Back )
+			Answer( false );
+	}
+
+	private void Hover( bool agrees )
+	{
+		FocusInput.SetMouse();
+		_agrees = agrees;
+	}
+
+	private void Answer( bool agrees )
+	{
+		IsOpen = false;
+		Sound.Play( agrees ? UiSound.Press : UiSound.Close );
+		if ( agrees )
+			_confirmed();
+	}
+
+	protected override int BuildHash() => HashCode.Combine( IsOpen, _message, _detail, _refusal, _consent, _agrees );
+}

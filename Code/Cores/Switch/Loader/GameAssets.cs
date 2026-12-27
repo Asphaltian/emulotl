@@ -7,7 +7,7 @@ public static class GameAssets
 
 	public static ProgramAssets Read( PartitionFile source )
 	{
-		if ( GamePackage.FindGame( GamePackage.ReadAll( source, KeySet.Open( FileSystem.Data ) ) ) is not { } package )
+		if ( GamePackage.FindGame( GamePackage.ReadAll( source, KeySet.Open( PlayerData.Files ) ) ) is not { } package )
 			return new ProgramAssets( null, null, null, false );
 		if ( OpenControl( package ) is not { } files || files.Find( ControlName ) is not { } control )
 			return null;

@@ -45,10 +45,10 @@ public static class Aes
 		return (byte)result;
 	}
 
-	public static void SubstituteAndShift( ulong[] v, int d, int n, bool inverse )
+	public static Float4 SubstituteAndShift( Float4 state, bool inverse )
 	{
-		ulong low = v[d * 2] ^ v[n * 2];
-		ulong high = v[d * 2 + 1] ^ v[n * 2 + 1];
+		ulong low = Vector.Low( state );
+		ulong high = Vector.High( state );
 		byte[] box = inverse ? InverseBox : Box;
 		ulong resultLow = 0;
 		ulong resultHigh = 0;
@@ -60,13 +60,10 @@ public static class Aes
 			else resultHigh |= value << (i * 8 - 64);
 		}
 
-		Vector.Set( v, d, resultLow, resultHigh );
+		return Vector.Of( resultLow, resultHigh );
 	}
 
-	public static void MixColumns( ulong[] v, int d, int n, bool inverse )
-	{
-		Vector.Set( v, d, Mix( v[n * 2], inverse ), Mix( v[n * 2 + 1], inverse ) );
-	}
+	public static Float4 MixColumns( Float4 state, bool inverse ) => Vector.Of( Mix( Vector.Low( state ), inverse ), Mix( Vector.High( state ), inverse ) );
 
 	private static ulong Mix( ulong value, bool inverse )
 	{
@@ -90,12 +87,14 @@ public static class Aes
 
 public struct AesRound<G, D, N> : IShared where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => Aes.SubstituteAndShift( v, D.Of( ref i ), N.Of( ref i ), typeof( G ) == typeof( Yes ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
+		=> D.SetWhole( v, ref i, Aes.SubstituteAndShift( D.Whole( v, ref i ) ^ N.Whole( v, ref i ), typeof( G ) == typeof( Yes ) ) );
 }
 
 public struct AesMix<G, D, N> : IShared where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => Aes.MixColumns( v, D.Of( ref i ), N.Of( ref i ), typeof( G ) == typeof( Yes ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
+		=> D.SetWhole( v, ref i, Aes.MixColumns( N.Whole( v, ref i ), typeof( G ) == typeof( Yes ) ) );
 }
 
 public enum Sha1Kind
@@ -107,15 +106,15 @@ public enum Sha1Kind
 
 public struct Sha1Hash<K, D, N, M> : IShared where K : struct, IConst where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int d = D.Of( ref i );
-		int m = M.Of( ref i );
-		uint a = (uint)v[d * 2];
-		uint b = (uint)(v[d * 2] >> 32);
-		uint c = (uint)v[d * 2 + 1];
-		uint e = (uint)(v[d * 2 + 1] >> 32);
-		uint last = (uint)v[N.Of( ref i ) * 2];
+		Float4 d = D.Whole( v, ref i );
+		Float4 m = M.Whole( v, ref i );
+		uint a = (uint)Lane.Get<LaneS>( d, 0 );
+		uint b = (uint)Lane.Get<LaneS>( d, 1 );
+		uint c = (uint)Lane.Get<LaneS>( d, 2 );
+		uint e = (uint)Lane.Get<LaneS>( d, 3 );
+		uint last = (uint)N.Bits<LaneS>( v, ref i );
 		for ( int round = 0; round < 4; round++ )
 		{
 			uint mixed = (Sha1Kind)K.Value switch
@@ -124,7 +123,7 @@ public struct Sha1Hash<K, D, N, M> : IShared where K : struct, IConst where D : 
 				Sha1Kind.Parity => b ^ c ^ e,
 				_ => b & c | (b | c) & e,
 			};
-			uint next = last + BitOperations.RotateLeft( a, 5 ) + mixed + (uint)Lane.Get<LaneS>( v, m, round );
+			uint next = last + BitOperations.RotateLeft( a, 5 ) + mixed + (uint)Lane.Get<LaneS>( m, round );
 			last = e;
 			e = c;
 			c = BitOperations.RotateLeft( b, 30 );
@@ -132,65 +131,63 @@ public struct Sha1Hash<K, D, N, M> : IShared where K : struct, IConst where D : 
 			a = next;
 		}
 
-		Vector.Set( v, d, a | (ulong)b << 32, c | (ulong)e << 32 );
+		D.SetWhole( v, ref i, Vector.Of( a | (ulong)b << 32, c | (ulong)e << 32 ) );
 	}
 }
 
 public struct Sha1Rotate<D, N> : IShared where D : struct, IIndex where N : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => Vector.Set( v, D.Of( ref i ), BitOperations.RotateLeft( (uint)v[N.Of( ref i ) * 2], 30 ), 0 );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => D.SetBits( v, ref i, BitOperations.RotateLeft( (uint)N.Bits<LaneS>( v, ref i ), 30 ) );
 }
 
 public struct Sha1Schedule0<D, N, M> : IShared where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int d = D.Of( ref i ) * 2;
-		int n = N.Of( ref i ) * 2;
-		int m = M.Of( ref i ) * 2;
-		ulong low = v[d + 1] ^ v[d] ^ v[m];
-		ulong high = v[n] ^ v[d + 1] ^ v[m + 1];
-		v[d] = low;
-		v[d + 1] = high;
+		Float4 d = D.Whole( v, ref i );
+		Float4 n = N.Whole( v, ref i );
+		Float4 m = M.Whole( v, ref i );
+		ulong low = Vector.High( d ) ^ Vector.Low( d ) ^ Vector.Low( m );
+		ulong high = Vector.Low( n ) ^ Vector.High( d ) ^ Vector.High( m );
+		D.SetWhole( v, ref i, Vector.Of( low, high ) );
 	}
 }
 
 public struct Sha1Schedule1<D, N> : IShared where D : struct, IIndex where N : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int d = D.Of( ref i ) * 2;
-		int n = N.Of( ref i ) * 2;
-		ulong low = v[d] ^ (v[n] >> 32 | v[n + 1] << 32);
-		ulong high = v[d + 1] ^ v[n + 1] >> 32;
+		Float4 d = D.Whole( v, ref i );
+		Float4 n = N.Whole( v, ref i );
+		ulong low = Vector.Low( d ) ^ (Vector.Low( n ) >> 32 | Vector.High( n ) << 32);
+		ulong high = Vector.High( d ) ^ Vector.High( n ) >> 32;
 		uint first = BitOperations.RotateLeft( (uint)low, 1 );
 		uint second = BitOperations.RotateLeft( (uint)(low >> 32), 1 );
 		uint third = BitOperations.RotateLeft( (uint)high, 1 );
 		uint fourth = BitOperations.RotateLeft( (uint)(high >> 32), 1 ) ^ BitOperations.RotateLeft( (uint)low, 2 );
-		v[d] = first | (ulong)second << 32;
-		v[d + 1] = third | (ulong)fourth << 32;
+		D.SetWhole( v, ref i, Vector.Of( first | (ulong)second << 32, third | (ulong)fourth << 32 ) );
 	}
 }
 
 public struct Sha256Hash<U, D, N, M> : IShared where U : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int first = typeof( U ) == typeof( Yes ) ? N.Of( ref i ) : D.Of( ref i );
-		int second = typeof( U ) == typeof( Yes ) ? D.Of( ref i ) : N.Of( ref i );
-		uint a = (uint)v[first * 2];
-		uint b = (uint)(v[first * 2] >> 32);
-		uint c = (uint)v[first * 2 + 1];
-		uint d = (uint)(v[first * 2 + 1] >> 32);
-		uint e = (uint)v[second * 2];
-		uint f = (uint)(v[second * 2] >> 32);
-		uint g = (uint)v[second * 2 + 1];
-		uint h = (uint)(v[second * 2 + 1] >> 32);
+		Float4 first = typeof( U ) == typeof( Yes ) ? N.Whole( v, ref i ) : D.Whole( v, ref i );
+		Float4 second = typeof( U ) == typeof( Yes ) ? D.Whole( v, ref i ) : N.Whole( v, ref i );
+		uint a = (uint)Lane.Get<LaneS>( first, 0 );
+		uint b = (uint)Lane.Get<LaneS>( first, 1 );
+		uint c = (uint)Lane.Get<LaneS>( first, 2 );
+		uint d = (uint)Lane.Get<LaneS>( first, 3 );
+		uint e = (uint)Lane.Get<LaneS>( second, 0 );
+		uint f = (uint)Lane.Get<LaneS>( second, 1 );
+		uint g = (uint)Lane.Get<LaneS>( second, 2 );
+		uint h = (uint)Lane.Get<LaneS>( second, 3 );
 		for ( int round = 0; round < 4; round++ )
 		{
 			uint upper = BitOperations.RotateRight( e, 6 ) ^ BitOperations.RotateRight( e, 11 ) ^ BitOperations.RotateRight( e, 25 );
 			uint lower = BitOperations.RotateRight( a, 2 ) ^ BitOperations.RotateRight( a, 13 ) ^ BitOperations.RotateRight( a, 22 );
-			uint sum = h + upper + ((f ^ g) & e ^ g) + (uint)Lane.Get<LaneS>( v, M.Of( ref i ), round );
+			uint sum = h + upper + ((f ^ g) & e ^ g) + (uint)Lane.Get<LaneS>( M.Whole( v, ref i ), round );
 			uint next = sum + lower + (a & b | (a | b) & c);
 			h = g;
 			g = f;
@@ -203,41 +200,43 @@ public struct Sha256Hash<U, D, N, M> : IShared where U : struct, ISwitch where D
 		}
 
 		if ( typeof( U ) == typeof( Yes ) )
-			Vector.Set( v, D.Of( ref i ), e | (ulong)f << 32, g | (ulong)h << 32 );
+			D.SetWhole( v, ref i, Vector.Of( e | (ulong)f << 32, g | (ulong)h << 32 ) );
 		else
-			Vector.Set( v, D.Of( ref i ), a | (ulong)b << 32, c | (ulong)d << 32 );
+			D.SetWhole( v, ref i, Vector.Of( a | (ulong)b << 32, c | (ulong)d << 32 ) );
 	}
 }
 
 public struct Sha256Schedule0<D, N> : IShared where D : struct, IIndex where N : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int d = D.Of( ref i );
-		uint next = (uint)v[N.Of( ref i ) * 2];
+		Float4 d = D.Whole( v, ref i );
+		uint next = (uint)N.Bits<LaneS>( v, ref i );
 		for ( int lane = 0; lane < 4; lane++ )
 		{
-			uint value = lane < 3 ? (uint)Lane.Get<LaneS>( v, d, lane + 1 ) : next;
+			uint value = lane < 3 ? (uint)Lane.Get<LaneS>( d, lane + 1 ) : next;
 			uint mixed = BitOperations.RotateRight( value, 7 ) ^ BitOperations.RotateRight( value, 18 ) ^ value >> 3;
-			Lane.Set<LaneS>( v, d, lane, Lane.Get<LaneS>( v, d, lane ) + mixed );
+			d = Lane.With<LaneS>( d, lane, Lane.Get<LaneS>( d, lane ) + mixed );
 		}
+
+		D.SetWhole( v, ref i, d );
 	}
 }
 
 public struct Sha256Schedule1<D, N, M> : IShared where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int n = N.Of( ref i );
-		int m = M.Of( ref i );
-		int d = D.Of( ref i );
-		uint first = Sum( v, d, 0, (uint)Lane.Get<LaneS>( v, n, 1 ), (uint)Lane.Get<LaneS>( v, m, 2 ) );
-		uint second = Sum( v, d, 1, (uint)Lane.Get<LaneS>( v, n, 2 ), (uint)Lane.Get<LaneS>( v, m, 3 ) );
-		uint third = Sum( v, d, 2, (uint)Lane.Get<LaneS>( v, n, 3 ), first );
-		uint fourth = Sum( v, d, 3, (uint)Lane.Get<LaneS>( v, m, 0 ), second );
-		Vector.Set( v, d, first | (ulong)second << 32, third | (ulong)fourth << 32 );
+		Float4 n = N.Whole( v, ref i );
+		Float4 m = M.Whole( v, ref i );
+		Float4 d = D.Whole( v, ref i );
+		uint first = Sum( d, 0, (uint)Lane.Get<LaneS>( n, 1 ), (uint)Lane.Get<LaneS>( m, 2 ) );
+		uint second = Sum( d, 1, (uint)Lane.Get<LaneS>( n, 2 ), (uint)Lane.Get<LaneS>( m, 3 ) );
+		uint third = Sum( d, 2, (uint)Lane.Get<LaneS>( n, 3 ), first );
+		uint fourth = Sum( d, 3, (uint)Lane.Get<LaneS>( m, 0 ), second );
+		D.SetWhole( v, ref i, Vector.Of( first | (ulong)second << 32, third | (ulong)fourth << 32 ) );
 	}
 
-	private static uint Sum( ulong[] v, int d, int lane, uint addend, uint value )
-		=> (uint)Lane.Get<LaneS>( v, d, lane ) + addend + (BitOperations.RotateRight( value, 17 ) ^ BitOperations.RotateRight( value, 19 ) ^ value >> 10);
+	private static uint Sum( Float4 d, int lane, uint addend, uint value )
+		=> (uint)Lane.Get<LaneS>( d, lane ) + addend + (BitOperations.RotateRight( value, 17 ) ^ BitOperations.RotateRight( value, 19 ) ^ value >> 10);
 }

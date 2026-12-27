@@ -9,8 +9,17 @@
 	<div class="page-title">@Title</div>
 	<div class="page-rule top" />
 	<div class="page-rule bottom" />
+	@if ( HasCategories )
+	{
+		<div class="page-divider" />
+	}
 
-	<div class="page-body list-body">
+	<div class="@(HasCategories ? "page-body list-body divided" : "page-body list-body")">
+		@if ( HasCategories )
+		{
+			<SideTabs Labels=@_labels Counts=@_counts Selected=@_category Focused=@_onCategories Clicked=@ClickCategory />
+			<ScrollFade />
+		}
 		@if ( !HasItems )
 		{
 			<div class="list-status">@Status</div>
@@ -19,21 +28,17 @@
 		{
 			<VirtualList @ref=Rows Items=@Items ItemHeight=@RowHeight class="list-rows">
 				<Item Context="item">
-					@if ( item is ToggleItem { IsHeading: true } heading )
+					@if ( item is ToggleItem row )
 					{
-						<div class="list-heading"><Label Tokenize=@false Text=@heading.Name /></div>
-					}
-					else if ( item is ToggleItem row )
-					{
-						int index = IndexOf( row );
+						int index = Items.IndexOf( row );
 						<ListRow IsToggle=@(row.Problem == null)
 							IsLiteral=@true
 							Label=@row.Name
 							Value=@row.Problem
 							On=@row.IsOn
-							Focused=@(index == SelectedRow)
-							Hovered=@(() => Hover( index ))
-							Clicked=@(() => Click( index )) />
+							Focused=@(!_onCategories && index == SelectedRow)
+							Hovered=@(() => HoverRow( index ))
+							Clicked=@(() => ClickRow( index )) />
 					}
 				</Item>
 			</VirtualList>
@@ -44,29 +49,87 @@
 
 @code
 {
+	private const string OtherLabel = "#category.other";
+
 	[Parameter] public Func<Task<IToggleList>> Load { get; set; }
 
 	private IToggleList _list;
+	private IReadOnlyList<ToggleCategory> _categories = [];
+	private string[] _labels = [];
+	private int[] _counts = [];
+	private int _category;
+	private bool _onCategories;
 	private int _version;
 
-	private IReadOnlyList<ToggleItem> Items => _list?.Items ?? [];
+	private bool HasCategories => _categories.Count > 1;
+	private List<ToggleItem> Items => _category < _categories.Count ? _categories[_category].Items : [];
 
 	protected override int Count => Items.Count;
 	protected override bool HasLoaded => _list != null;
 
-	protected override bool IsHeading( int row ) => Items[row].IsHeading;
-
-	protected override async Task LoadAsync() => _list = await Load();
-
-	private int IndexOf( ToggleItem item )
+	protected override async Task LoadAsync()
 	{
-		int index = Items.Count - 1;
-		while ( index >= 0 && Items[index] != item )
-			index--;
-		return index;
+		_list = await Load();
+		_categories = _list?.Categories ?? [];
+		_labels = [.. _categories.Select( category => category.Name ?? OtherLabel )];
+		_category = 0;
+		_onCategories = HasCategories;
+		CountActive();
+		SelectFirst();
 	}
 
-	public override void Activate()
+	public override void Update( MenuInput input )
+	{
+		if ( !_onCategories && HasCategories && (input.Nav.Left || input.Back) )
+			FocusCategories( true );
+		else if ( !_onCategories )
+			base.Update( input );
+		else if ( input.Nav.Right || input.Accept )
+			FocusCategories( false );
+		else if ( input.Back )
+			Leave();
+		else
+			SelectCategory( _category + (input.Nav.Down ? 1 : 0) - (input.Nav.Up ? 1 : 0) + input.PageStep );
+	}
+
+	private void FocusCategories( bool onCategories )
+	{
+		_onCategories = onCategories;
+		Sound.Play( UiSound.Move );
+	}
+
+	private void SelectCategory( int category )
+	{
+		if ( category == _category || category < 0 || category >= _categories.Count )
+			return;
+
+		_category = category;
+		SelectFirst();
+		Sound.Play( UiSound.Move );
+	}
+
+	private void ClickCategory( int category )
+	{
+		FocusInput.SetMouse();
+		_onCategories = true;
+		SelectCategory( category );
+	}
+
+	private void HoverRow( int row )
+	{
+		_onCategories = false;
+		Hover( row );
+	}
+
+	private void ClickRow( int row )
+	{
+		HoverRow( row );
+		Activate();
+	}
+
+	private void CountActive() => _counts = [.. _categories.Select( category => category.ActiveCount )];
+
+	protected override void Activate()
 	{
 		if ( !HasItems )
 			return;
@@ -80,9 +143,10 @@
 
 		item.IsOn = !item.IsOn;
 		_version++;
+		CountActive();
 		Sound.Play( item.IsOn ? UiSound.ToggleOn : UiSound.ToggleOff );
 		_list.Apply( EmulatorComponent.Current );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( base.BuildHash(), _list, _version );
+	protected override int BuildHash() => HashCode.Combine( base.BuildHash(), _list, _category, _onCategories, _version );
 }

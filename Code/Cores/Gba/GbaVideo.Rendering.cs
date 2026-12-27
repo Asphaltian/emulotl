@@ -145,7 +145,7 @@ public partial class GbaVideo
 		_nativeFrameTex = Texture.Create( GbaConstants.ScreenWidth, GbaConstants.ScreenHeight )
 			.WithFormat( ImageFormat.RGBA8888 )
 			.WithDynamicUsage()
-			.WithName( "sgba_stream_frame" )
+			.WithName( "gba-picture" )
 			.Finish();
 		CreateOutputChainResources( ImageFormat.RGBA8888 );
 

@@ -1,0 +1,34 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	@for ( int i = 0; i < Items.Length; i++ )
+	{
+		int index = i;
+		RailItem item = Items[index];
+		<div class="@ClassOf( index )" onmouseenter=@FocusInput.SetMouse onclick=@(() => Clicked?.Invoke( index ))>
+			<SelectionRing Active=@IsFocused( index ) />
+			<SvgPanel Src=@item.Icon class="rail-icon" />
+			<div class="rail-label">@item.Label</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	[Parameter] public RailItem[] Items { get; set; } = [];
+	[Parameter] public int Selected { get; set; } = -1;
+	[Parameter] public int Active { get; set; }
+	[Parameter] public Action<int> Clicked { get; set; }
+
+	private bool IsFocused( int index ) => index == Selected && FocusInput.UseGamepad;
+
+	private string ClassOf( int index ) => "rail-button"
+		+ (IsFocused( index ) ? " focused" : "")
+		+ ((Active >> index & 1) != 0 ? " active" : "");
+
+	protected override int BuildHash() => HashCode.Combine( Items, Selected, Active, FocusInput.UseGamepad );
+}

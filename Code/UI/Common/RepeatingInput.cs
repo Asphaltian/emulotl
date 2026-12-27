@@ -4,8 +4,11 @@ public struct RepeatingInput
 {
 	private const float Delay = 0.4f;
 	private const float Rate = 0.08f;
+	private const float FastDelay = 1.6f;
+	private const float FastRate = 0.03f;
 
 	private bool _isHeld;
+	private float _heldSince;
 	private float _nextRepeat;
 
 	public bool Poll( string action, bool isTilted = false )
@@ -19,6 +22,7 @@ public struct RepeatingInput
 		if ( !_isHeld )
 		{
 			_isHeld = true;
+			_heldSince = RealTime.Now;
 			_nextRepeat = RealTime.Now + Delay;
 			return true;
 		}
@@ -26,7 +30,7 @@ public struct RepeatingInput
 		if ( RealTime.Now < _nextRepeat )
 			return false;
 
-		_nextRepeat = RealTime.Now + Rate;
+		_nextRepeat = RealTime.Now + (RealTime.Now - _heldSince > FastDelay ? FastRate : Rate);
 		return true;
 	}
 }

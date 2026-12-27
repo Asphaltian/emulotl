@@ -1,6 +1,6 @@
 # Pull Request
 
-Thanks for contributing to **sGBA** ❤️
+Thanks for contributing to **Emulotl** ❤️
 Please fill out the sections below to help us review your change efficiently.
 
 ---
@@ -31,7 +31,7 @@ Call out tricky parts, tradeoffs, or emulation-specific considerations.
 ## Test Results (if applicable)
 
 <!--
-If your change affects emulation accuracy, note results from the mGBA test suite or other test ROMs.
+If your change affects emulation accuracy, note results from the test ROMs you used, such as the mGBA test suite.
 Screenshots or recordings of before/after are very helpful for rendering changes.
 -->
 

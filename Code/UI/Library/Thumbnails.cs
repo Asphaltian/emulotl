@@ -25,6 +25,7 @@ public static class Thumbnails
 	private sealed class Entry
 	{
 		public Texture Texture;
+		public Color? Tone;
 		public bool Loading;
 		public bool Missing;
 		public float LastUsed;
@@ -54,6 +55,15 @@ public static class Thumbnails
 		return null;
 	}
 
+	public static Color? GetTone( GameEntry game )
+	{
+		if ( game is null )
+			return null;
+
+		Get( game, ThumbType.BoxArt, out _ );
+		return _entries[(game.Path, ThumbType.BoxArt)].Tone;
+	}
+
 	private static async Task LoadAsync( Entry entry, GameEntry game, ThumbType type )
 	{
 		entry.Loading = true;
@@ -62,9 +72,7 @@ public static class Thumbnails
 			string platform = SystemRegistry.ById( game.SystemId ).LibretroPlatform;
 			if ( platform == null )
 			{
-				byte[] image = ReadOwnImage( game, type );
-				entry.Texture = image == null ? null : (await GameTask.RunInThreadAsync( () => Bitmap.CreateFromBytes( image ) ))?.ToTexture();
-				entry.Missing = entry.Texture is null;
+				await LoadOwnImageAsync( entry, game, type );
 				Trim();
 				return;
 			}
@@ -73,10 +81,10 @@ public static class Thumbnails
 			string path = $"{CacheRoot}/{platform}/{directory}/{game.NoIntroName}.png";
 
 			bool bundled = FileSystem.Mounted.FileExists( path );
-			if ( !bundled && !FileSystem.Data.FileExists( path ) && !await DownloadAsync( entry, game, platform, directory, path ) )
+			if ( !bundled && !PlayerData.Files.FileExists( path ) && !await DownloadAsync( entry, game, platform, directory, path ) )
 				return;
 
-			entry.Texture = await Texture.LoadFromFileSystemAsync( path, bundled ? FileSystem.Mounted : FileSystem.Data );
+			entry.Texture = await Texture.LoadFromFileSystemAsync( path, bundled ? FileSystem.Mounted : PlayerData.Files );
 			entry.Missing = entry.Texture is null;
 			Trim();
 		}
@@ -91,10 +99,33 @@ public static class Thumbnails
 		}
 	}
 
+	private static async Task LoadOwnImageAsync( Entry entry, GameEntry game, ThumbType type )
+	{
+		byte[] image = ReadOwnImage( game, type );
+		Bitmap picture = image == null ? null : await GameTask.RunInThreadAsync( () => Bitmap.CreateFromBytes( image ) );
+		entry.Missing = picture is null;
+		if ( picture is null )
+			return;
+
+		entry.Tone = await GameTask.RunInThreadAsync( () => AverageOf( picture ) );
+		entry.Texture = picture.ToTexture();
+		picture.Dispose();
+	}
+
+	private static Color AverageOf( Bitmap picture )
+	{
+		Color[] pixels = picture.GetPixels();
+		Color sum = Color.Black;
+		foreach ( Color pixel in pixels )
+			sum += pixel;
+
+		return (sum * (1f / pixels.Length)).WithAlpha( 1f );
+	}
+
 	private static byte[] ReadOwnImage( GameEntry game, ThumbType type ) => type switch
 	{
 		ThumbType.BoxArt => game.Assets?.Icon,
-		ThumbType.Snap when FileSystem.Data.FileExists( SnapPathOf( game ) ) => FileSystem.Data.ReadAllBytes( SnapPathOf( game ) ).ToArray(),
+		ThumbType.Snap when PlayerData.Files.FileExists( SnapPathOf( game ) ) => PlayerData.Files.ReadAllBytes( SnapPathOf( game ) ).ToArray(),
 		_ => null
 	};
 
@@ -117,8 +148,8 @@ public static class Thumbnails
 
 		await GameTask.RunInThreadAsync( () =>
 		{
-			FileSystem.Data.CreateDirectory( $"{CacheRoot}/{game.SystemId}/{DirectoryOf( ThumbType.Snap )}" );
-			FileSystem.Data.WriteAllBytes( SnapPathOf( game ), EncodeSnap( pixels, width, height ) );
+			PlayerData.Files.CreateDirectory( $"{CacheRoot}/{game.SystemId}/{DirectoryOf( ThumbType.Snap )}" );
+			PlayerData.Files.WriteAllBytes( SnapPathOf( game ), EncodeSnap( pixels, width, height ) );
 		} );
 		await GameTask.MainThread();
 		_entries.Remove( (game.Path, ThumbType.Snap) );
@@ -187,8 +218,8 @@ public static class Thumbnails
 			return false;
 		}
 
-		FileSystem.Data.CreateDirectory( $"{CacheRoot}/{platform}/{directory}" );
-		FileSystem.Data.WriteAllBytes( path, image );
+		PlayerData.Files.CreateDirectory( $"{CacheRoot}/{platform}/{directory}" );
+		PlayerData.Files.WriteAllBytes( path, image );
 		return true;
 	}
 

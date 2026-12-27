@@ -107,7 +107,7 @@ public sealed class ARMJIT
 
 		while ( true )
 		{
-			state = block.Run( cpu, state );
+			state = block.Routine.Run( cpu, state );
 			if ( (state & JitSteps.Live) != 0 )
 				return;
 
@@ -278,7 +278,7 @@ public sealed class ARMJIT
 
 		if ( _retired.TryGetValue( block.Key, out JitBlock old ) && old.SameCode( block ) )
 		{
-			block.Run = old.Run;
+			block.Routine = old.Routine;
 			block.Mapping = _mapping;
 			Install( block );
 			return;
@@ -302,8 +302,8 @@ public sealed class ARMJIT
 			{
 				try
 				{
-					block.Run = JitCompiler.Load( block.Ops );
-					block.Run( null, 0xFFFF );
+					block.Routine = JitCompiler.Load( block.Ops );
+					block.Routine.Run( null, 0xFFFF );
 					finished.Enqueue( block );
 				}
 				catch ( Exception e )

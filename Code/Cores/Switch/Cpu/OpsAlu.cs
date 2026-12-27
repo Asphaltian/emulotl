@@ -167,7 +167,7 @@ public static class Alu
 public struct Add<S, F, D, N, B> : IOp where S : struct, ISize where F : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where B : struct, IValue
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = N.Read( x, ref i );
 		ulong b = B.Get( x, ref i );
@@ -179,7 +179,7 @@ public struct Add<S, F, D, N, B> : IOp where S : struct, ISize where F : struct,
 public struct Sub<S, F, D, N, B> : IOp where S : struct, ISize where F : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where B : struct, IValue
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = N.Read( x, ref i );
 		ulong b = B.Get( x, ref i );
@@ -191,11 +191,12 @@ public struct Sub<S, F, D, N, B> : IOp where S : struct, ISize where F : struct,
 public struct AddCarry<S, F, D, N, B> : IOp where S : struct, ISize where F : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where B : struct, IValue
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = N.Read( x, ref i );
 		ulong b = B.Get( x, ref i );
-		D.Write( x, ref i, Reg.Trim<S>( typeof( F ) == typeof( SetFlags ) ? Alu.AddWithCarry<S>( t, a, b, t.C ) : a + b + (t.C ? 1UL : 0) ) );
+		ulong sum = typeof( F ) == typeof( SetFlags ) ? Alu.AddWithCarry<S>( t, a, b, t.C ) : a + b + (t.C ? 1UL : 0);
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? sum : (uint)sum );
 	}
 }
 
@@ -212,7 +213,7 @@ public struct Logic<L, S, F, D, N, B> : IOp
 	where L : struct, ILogic where S : struct, ISize where F : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where B : struct, IValue
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong result = L.Apply( N.Read( x, ref i ), B.Get( x, ref i ) );
 		if ( typeof( F ) == typeof( SetFlags ) )
@@ -224,7 +225,7 @@ public struct Logic<L, S, F, D, N, B> : IOp
 public struct SetValue<S, D, B> : IOp where S : struct, ISize where D : struct, IIndex where B : struct, IValue
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong value = B.Get( x, ref i );
 		D.Write( x, ref i, typeof( S ) == typeof( X ) ? value : (uint)value );
@@ -234,13 +235,13 @@ public struct SetValue<S, D, B> : IOp where S : struct, ISize where D : struct, 
 public struct CopyRegister<D, N> : IOp where D : struct, IIndex where N : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => D.Write( x, ref i, N.Read( x, ref i ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => D.Write( x, ref i, N.Read( x, ref i ) );
 }
 
 public struct MoveKeep<S, D, K, P> : IOp where S : struct, ISize where D : struct, IIndex where K : struct, INumber where P : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		int shift = (int)P.Of( ref i );
 		D.Write( x, ref i, Reg.Trim<S>( D.Read( x, ref i ) & ~(0xFFFFUL << shift) | K.Of( ref i ) << shift ) );
@@ -251,7 +252,7 @@ public struct BitfieldExtract<S, G, D, N, R, E> : IOp
 	where S : struct, ISize where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where R : struct, INumber where E : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		int first = (int)R.Of( ref i );
 		int last = (int)E.Of( ref i );
@@ -260,14 +261,14 @@ public struct BitfieldExtract<S, G, D, N, R, E> : IOp
 		value = typeof( G ) == typeof( Yes ) ? (ulong)((long)value >> down) : value >> down;
 		if ( last < first )
 			value <<= (typeof( S ) == typeof( X ) ? 64 : 32) - first;
-		D.Write( x, ref i, Reg.Trim<S>( value ) );
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? value : (uint)value );
 	}
 }
 
 public struct BitfieldInsert<S, D, N, R, K> : IOp where S : struct, ISize where D : struct, IIndex where N : struct, IIndex where R : struct, INumber where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong mask = K.Of( ref i );
 		D.Write( x, ref i, Reg.Trim<S>( D.Read( x, ref i ) & ~mask | Ror.Apply<S>( N.Read( x, ref i ), (int)R.Of( ref i ) ) & mask ) );
@@ -277,26 +278,30 @@ public struct BitfieldInsert<S, D, N, R, K> : IOp where S : struct, ISize where 
 public struct Extract<S, D, N, M, K> : IOp where S : struct, ISize where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		int shift = (int)K.Of( ref i );
 		ulong high = Reg.Trim<S>( N.Read( x, ref i ) );
 		ulong low = Reg.Trim<S>( M.Read( x, ref i ) );
-		D.Write( x, ref i, Reg.Trim<S>( shift == 0 ? low : low >> shift | high << ((typeof( S ) == typeof( X ) ? 64 : 32) - shift) ) );
+		ulong value = shift == 0 ? low : low >> shift | high << ((typeof( S ) == typeof( X ) ? 64 : 32) - shift);
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? value : (uint)value );
 	}
 }
 
 public struct ShiftVariable<F, S, D, N, M> : IOp where F : struct, IShift where S : struct, ISize where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
-		=> D.Write( x, ref i, Reg.Trim<S>( F.Apply<S>( Reg.Trim<S>( N.Read( x, ref i ) ), (int)M.Read( x, ref i ) & (typeof( S ) == typeof( X ) ? 63 : 31) ) ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
+	{
+		int amount = (int)M.Read( x, ref i ) & (typeof( S ) == typeof( X ) ? 63 : 31);
+		D.Write( x, ref i, Reg.Trim<S>( F.Apply<S>( Reg.Trim<S>( N.Read( x, ref i ) ), amount ) ) );
+	}
 }
 
 public struct Divide<S, G, D, N, M> : IOp where S : struct, ISize where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = Reg.Trim<S>( N.Read( x, ref i ) );
 		ulong b = Reg.Trim<S>( M.Read( x, ref i ) );
@@ -313,11 +318,12 @@ public struct MultiplyAdd<S, G, D, N, M, A> : IOp
 	where S : struct, ISize where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex where A : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong product = N.Read( x, ref i ) * M.Read( x, ref i );
 		ulong addend = A.Read( x, ref i );
-		D.Write( x, ref i, Reg.Trim<S>( typeof( G ) == typeof( Yes ) ? addend - product : addend + product ) );
+		ulong value = typeof( G ) == typeof( Yes ) ? addend - product : addend + product;
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? value : (uint)value );
 	}
 }
 
@@ -325,29 +331,31 @@ public struct MultiplyLong<E, G, D, N, M, A> : IOp
 	where E : struct, IExtend where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex where A : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong product = E.Apply( N.Read( x, ref i ) ) * E.Apply( M.Read( x, ref i ) );
 		ulong addend = A.Read( x, ref i );
-		D.Write( x, ref i, typeof( G ) == typeof( Yes ) ? addend - product : addend + product );
+		ulong value = typeof( G ) == typeof( Yes ) ? addend - product : addend + product;
+		D.Write( x, ref i, value );
 	}
 }
 
 public struct MultiplyHigh<G, D, N, M> : IOp where G : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = N.Read( x, ref i );
 		ulong b = M.Read( x, ref i );
-		D.Write( x, ref i, typeof( G ) == typeof( Yes ) ? (ulong)Math.BigMul( (long)a, (long)b, out _ ) : Math.BigMul( a, b, out _ ) );
+		ulong high = typeof( G ) == typeof( Yes ) ? (ulong)Math.BigMul( (long)a, (long)b, out _ ) : Math.BigMul( a, b, out _ );
+		D.Write( x, ref i, high );
 	}
 }
 
 public struct Crc<D, N, M, B, K> : IShared where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex where B : struct, INumber where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 		=> D.Write( x, ref i, Alu.Crc32( (uint)N.Read( x, ref i ), M.Read( x, ref i ), (int)B.Of( ref i ), (uint)K.Of( ref i ) ) );
 }
 
@@ -399,7 +407,7 @@ public struct CountSigns : IBitOp
 public struct BitUnary<F, S, D, N> : IOp where F : struct, IBitOp where S : struct, ISize where D : struct, IIndex where N : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => D.Write( x, ref i, Reg.Trim<S>( F.Apply<S>( N.Read( x, ref i ) ) ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => D.Write( x, ref i, Reg.Trim<S>( F.Apply<S>( N.Read( x, ref i ) ) ) );
 }
 
 public struct Select<S, Q, D, N, M, V, P> : IOp
@@ -407,13 +415,14 @@ public struct Select<S, Q, D, N, M, V, P> : IOp
 	where P : struct, ISwitch
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = N.Read( x, ref i );
 		ulong b = M.Read( x, ref i );
 		if ( typeof( V ) == typeof( Yes ) ) b = ~b;
 		if ( typeof( P ) == typeof( Yes ) ) b++;
-		D.Write( x, ref i, Reg.Trim<S>( Q.Holds( t, x, v, ref i ) ? a : b ) );
+		ulong value = Q.Holds( t, x, v, ref i ) ? a : b;
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? value : (uint)value );
 	}
 }
 
@@ -421,7 +430,7 @@ public struct CompareIf<S, G, Q, N, B, K> : IOp
 	where S : struct, ISize where G : struct, ISwitch where Q : struct, ICondition where N : struct, IIndex where B : struct, IValue where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		if ( !Q.Holds( t, x, v, ref i ) )
 		{

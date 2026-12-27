@@ -1,0 +1,48 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root onclick=@(() => Clicked?.Invoke())>
+	<SelectionRing Active=@Focused />
+	<div class="group-covers">
+		@for ( int i = 0; i < CoverCount; i++ )
+		{
+			<div class="group-cover">
+				@if ( i < _covers.Count )
+				{
+					<GameCover Game=@_covers[i] />
+				}
+			</div>
+		}
+	</div>
+	<div class="group-name"><Label Tokenize=@false Text=@Group.Name /></div>
+</root>
+
+@code
+{
+	private const int CoverCount = 3;
+
+	[Parameter] public SoftwareGroup Group { get; set; }
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; } = [];
+	[Parameter] public bool Focused { get; set; }
+	[Parameter] public Action Clicked { get; set; }
+
+	private SoftwareGroup _foundGroup;
+	private IReadOnlyList<GameEntry> _foundGames;
+	private List<GameEntry> _covers = [];
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		if ( _foundGroup == Group && _foundGames == Games )
+			return;
+
+		_foundGroup = Group;
+		_foundGames = Games;
+		_covers = Group.Find( Games );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( Group, Group.Name, _covers, Focused );
+}

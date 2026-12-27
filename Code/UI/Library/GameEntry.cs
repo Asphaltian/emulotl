@@ -1,10 +1,13 @@
+using System.Text.RegularExpressions;
+
 namespace Emulotl;
 
-public sealed class GameEntry( string path, string displayTitle, string region,
+public sealed class GameEntry( string path, string catalogTitle, string region,
 	string gameCode, string noIntroName, BaseFileSystem fileSystem, string systemId, ProgramAssets assets )
 {
 	public string Path { get; } = path;
-	public string DisplayTitle { get; } = displayTitle;
+	public string CatalogTitle { get; } = catalogTitle;
+	public string DisplayTitle { get; } = assets?.Title ?? ToDisplayTitle( catalogTitle );
 	public string Region { get; } = region;
 	public string GameCode { get; } = gameCode;
 	public string NoIntroName { get; } = noIntroName;
@@ -36,17 +39,23 @@ public sealed class GameEntry( string path, string displayTitle, string region,
 	public static List<GameEntry> Discover()
 	{
 		List<GameEntry> entries = [.. FindRoms().Values.Where( rom => !IsLocked( rom ) ).Select( BuildEntry ).Where( entry => entry.Assets is not { IsGame: false } )];
-		entries.Sort( ( a, b ) => string.Compare( a.DisplayTitle, b.DisplayTitle, StringComparison.OrdinalIgnoreCase ) );
+		entries.Sort( ( a, b ) => string.Compare( a.CatalogTitle, b.CatalogTitle, StringComparison.OrdinalIgnoreCase ) );
 		return entries;
 	}
 
 	public static HashSet<string> GetInstalledPaths() => new( FindRoms().Keys, StringComparer.OrdinalIgnoreCase );
 
-	public static HashSet<string> GetLockedPaths() => new( FindRoms( Sandbox.FileSystem.Data ).Values.Where( IsLocked ).Select( rom => rom.Path ), StringComparer.OrdinalIgnoreCase );
+	public static HashSet<string> GetLockedPaths() => new( FindRoms( PlayerData.Files ).Values.Where( IsLocked ).Select( rom => rom.Path ), StringComparer.OrdinalIgnoreCase );
+
+	public static string GetUserFolder()
+	{
+		PlayerData.Files.CreateDirectory( RomFolder );
+		return PlayerData.Files.GetFullPath( RomFolder );
+	}
 
 	public static IEnumerable<string> GetBundledPaths() => FindRoms( Sandbox.FileSystem.Mounted ).Keys;
 
-	private static Dictionary<string, RomFile> FindRoms() => FindRoms( Sandbox.FileSystem.Mounted, Sandbox.FileSystem.Data );
+	private static Dictionary<string, RomFile> FindRoms() => FindRoms( Sandbox.FileSystem.Mounted, PlayerData.Files );
 
 	private static Dictionary<string, RomFile> FindRoms( params BaseFileSystem[] fileSystems )
 	{
@@ -91,24 +100,30 @@ public sealed class GameEntry( string path, string displayTitle, string region,
 	private static GameEntry BuildEntry( RomFile rom )
 	{
 		string baseName = System.IO.Path.GetFileNameWithoutExtension( rom.Path );
-		(string displayTitle, string region) = ParseNoIntroName( baseName );
-		if ( rom.FileSystem == Sandbox.FileSystem.Mounted && BundledTitles.TryGetValue( baseName, out string bundledTitle ) )
-			displayTitle = bundledTitle;
+		(string title, string region) = ParseNoIntroName( baseName );
+		if ( BundledTitles.TryGetValue( baseName, out string bundledTitle ) )
+			title = bundledTitle;
 
 		ProgramAssets assets = Read( rom, stream => rom.Profile.ReadAssets?.Invoke( stream ) );
-		return new GameEntry( rom.Path, assets?.Title ?? displayTitle, region, ReadGameCode( rom ), baseName, rom.FileSystem, rom.Profile.Id, assets );
+		return new GameEntry( rom.Path, assets?.Title ?? title, region, ReadGameCode( rom ), baseName, rom.FileSystem, rom.Profile.Id, assets );
 	}
 
-	private static (string DisplayTitle, string Region) ParseNoIntroName( string baseName )
+	private static (string Title, string Region) ParseNoIntroName( string baseName )
 	{
 		int parenOpen = baseName.IndexOf( '(' );
 		if ( parenOpen <= 0 )
 			return (baseName, string.Empty);
 
-		string displayTitle = baseName[..parenOpen].TrimEnd();
+		string title = baseName[..parenOpen].TrimEnd();
 		int parenClose = baseName.IndexOf( ')', parenOpen );
 		string region = parenClose > parenOpen ? baseName[(parenOpen + 1)..parenClose] : string.Empty;
-		return (displayTitle, region);
+		return (title, region);
+	}
+
+	private static string ToDisplayTitle( string catalogTitle )
+	{
+		string title = Regex.Replace( catalogTitle, "^(.+?), (The|A|An|Le|La|Les|Der|Die|Das)(?= - |$)", "$2 $1" );
+		return title.Replace( "Pokemon - ", "Pokémon " ).Replace( "Pokemon", "Pokémon" ).Replace( " - ", ": " );
 	}
 
 	private static string ReadGameCode( RomFile rom ) => Read( rom, stream =>

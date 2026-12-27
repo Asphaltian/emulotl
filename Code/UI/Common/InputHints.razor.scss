@@ -1,11 +1,12 @@
 InputHints
 {
 	position: absolute;
+	left: 70px;
 	right: 38px;
 	bottom: 30px;
 	flex-direction: row;
 	align-items: center;
-	gap: 40px;
+	justify-content: space-between;
 	opacity: 0;
 	filter: brightness( 1 );
 	transition: opacity 0.12s ease, filter-brightness 0.12s ease-out 0.08s;
@@ -13,6 +14,19 @@ InputHints
 	z-index: 1000;
 
 	&.visible { opacity: 1; }
+
+	.hint-row
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 40px;
+	}
+
+	.hint-device
+	{
+		width: 60px;
+		height: 40px;
+	}
 
 	&.on-page
 	{

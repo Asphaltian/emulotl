@@ -11,6 +11,7 @@ public interface IVideoOutput
 	CommandList RenderCommandList { get; }
 	bool GpuReady { get; }
 	bool IsWaiting => false;
+	int FinishedFrames => int.MaxValue;
 	bool RawPreview { get; set; }
 	bool ReproduceClassicFeel { set { } }
 

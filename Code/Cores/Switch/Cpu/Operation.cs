@@ -9,6 +9,9 @@ public abstract class Operation
 	public bool IsShared { get; private set; }
 	public int Weight { get; private set; }
 
+	[MethodImpl( NoInlining )]
+	protected Operation() { }
+
 	public abstract void Run( ArmThread t, ref Inst i );
 
 	[SkipHotload]
@@ -17,31 +20,38 @@ public abstract class Operation
 	[SkipHotload]
 	private static readonly Dictionary<Type, int> _weights = new()
 	{
-		[typeof( LoadQuadPair<,,,> )] = 8,
-		[typeof( StoreQuadPair<,,,> )] = 8,
-		[typeof( LoadQuad<,,> )] = 4,
-		[typeof( StoreQuad<,,> )] = 4,
-		[typeof( LoadPair<,,,,> )] = 4,
-		[typeof( StorePair<,,,> )] = 4,
-		[typeof( LoadVectorPair<,,,> )] = 4,
-		[typeof( StoreVectorPair<,,,> )] = 4,
-		[typeof( Load<,,,,> )] = 2,
-		[typeof( LoadAcquire<,,> )] = 2,
-		[typeof( Store<,,> )] = 2,
-		[typeof( StoreRelease<,,> )] = 2,
-		[typeof( LoadVector<,,> )] = 2,
-		[typeof( StoreVector<,,> )] = 2,
-		[typeof( LoadOneLane<,,,,> )] = 2,
-		[typeof( FloatMulAdd4<,,,,,,> )] = 2,
-		[typeof( Lengthen<,,,,,,> )] = 6,
-		[typeof( LengthenShift<,,,,,> )] = 3,
-		[typeof( Widen<,,,,,,> )] = 4,
-		[typeof( NarrowHigh<,,,,,,> )] = 4,
-		[typeof( NarrowShift<,,,,,,,,,> )] = 4,
-		[typeof( PairLong<,,,,,> )] = 4,
-		[typeof( Permute<,,,,,> )] = 3,
-		[typeof( Pairwise<,,,,,> )] = 4,
-		[typeof( PairwiseAdd<,,,> )] = 6,
+		[typeof( LoadQuadPair<,,,> )] = 30,
+		[typeof( StoreQuadPair<,,,> )] = 27,
+		[typeof( LoadQuad<,,> )] = 18,
+		[typeof( StoreQuad<,,> )] = 15,
+		[typeof( LoadPair<,,,,> )] = 14,
+		[typeof( StorePair<,,,> )] = 10,
+		[typeof( LoadVectorPair<,,,> )] = 18,
+		[typeof( StoreVectorPair<,,,> )] = 14,
+		[typeof( Load<,,,,> )] = 10,
+		[typeof( LoadVector<,,> )] = 10,
+		[typeof( StoreVector<,,> )] = 8,
+		[typeof( StoreRelease<,,> )] = 8,
+		[typeof( LoadOneLane<,,,,> )] = 19,
+		[typeof( FloatMulAdd4<,,,,,,> )] = 14,
+		[typeof( InsertElement<,,,,> )] = 22,
+		[typeof( Duplicate<,,,> )] = 16,
+		[typeof( ScalarFloat<,,,,> )] = 16,
+		[typeof( FloatSelect<,,,,> )] = 13,
+		[typeof( DuplicateRegister<,,,> )] = 12,
+		[typeof( Permute<,,,,,> )] = 11,
+		[typeof( PairwiseAdd<,,,> )] = 10,
+		[typeof( Lengthen<,,,,,,> )] = 30,
+		[typeof( LengthenShift<,,,,,> )] = 10,
+		[typeof( Widen<,,,,,,> )] = 30,
+		[typeof( NarrowHigh<,,,,,,> )] = 30,
+		[typeof( NarrowShift<,,,,,,,,,> )] = 10,
+		[typeof( PairLong<,,,,,> )] = 30,
+		[typeof( Pairwise<,,,,,> )] = 30,
+		[typeof( SetValue<,,> )] = 5,
+		[typeof( MoveKeep<,,,> )] = 5,
+		[typeof( CopyVector<,> )] = 4,
+		[typeof( Logic<,,,,,> )] = 5,
 	};
 
 	public static Operation Get( Type type )
@@ -67,10 +77,10 @@ public abstract class Operation
 
 		Type definition = node.Definition;
 		if ( definition == typeof( EachFloat<,,,,,> ) )
-			return node.Arguments[2] == typeof( Shape128 ) ? 6 : 3;
+			return node.Arguments[0] == typeof( FloatAdd ) || node.Arguments[0] == typeof( FloatSub ) || node.Arguments[0] == typeof( FloatMul ) ? 11 : 24;
 		if ( definition == typeof( Each<,,,,,> ) )
-			return node.Arguments[2] == typeof( Scalar ) || node.Arguments[0].IsAssignableTo( typeof( IWordElement ) ) ? 3 : 6;
-		return _weights.GetValueOrDefault( definition, 1 );
+			return 30;
+		return _weights.GetValueOrDefault( definition, 7 );
 	}
 
 	private static bool ShouldShare( Type type )

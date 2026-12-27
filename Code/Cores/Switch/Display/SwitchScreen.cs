@@ -16,6 +16,7 @@ public sealed class SwitchScreen : IVideoOutput
 	public CommandList RenderCommandList => null;
 	public bool GpuReady => OutputTexture != null;
 	public bool IsWaiting => _player is { IsWaiting: true };
+	public int FinishedFrames => Plans?.FinishedFrames ?? 0;
 	public bool RawPreview { get; set; }
 	public PlanQueue Plans { get; set; }
 

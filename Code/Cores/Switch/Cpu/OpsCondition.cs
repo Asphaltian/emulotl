@@ -5,7 +5,7 @@ namespace Emulotl.Switch;
 
 public interface ICondition
 {
-	static abstract bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i );
+	static abstract bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i );
 }
 
 public interface IFlagCondition : ICondition
@@ -19,7 +19,7 @@ public interface IFlagCondition : ICondition
 public struct Equal : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.Z;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.Z;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize => typeof( S ) == typeof( X ) ? a == b : (uint)a == (uint)b;
@@ -37,7 +37,7 @@ public struct Equal : IFlagCondition
 public struct CarrySet : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.C;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.C;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize => typeof( S ) == typeof( X ) ? a >= b : (uint)a >= (uint)b;
@@ -55,7 +55,7 @@ public struct CarrySet : IFlagCondition
 public struct Negative : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.N;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.N;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize => typeof( S ) == typeof( X ) ? (long)(a - b) < 0 : (int)(a - b) < 0;
@@ -73,7 +73,7 @@ public struct Negative : IFlagCondition
 public struct Overflow : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.O;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.O;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize
@@ -92,7 +92,7 @@ public struct Overflow : IFlagCondition
 public struct UnsignedHigher : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.C && !t.Z;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.C && !t.Z;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize => typeof( S ) == typeof( X ) ? a > b : (uint)a > (uint)b;
@@ -110,7 +110,7 @@ public struct UnsignedHigher : IFlagCondition
 public struct SignedAtLeast : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.N == t.O;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.N == t.O;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize => typeof( S ) == typeof( X ) ? (long)a >= (long)b : (int)a >= (int)b;
@@ -128,7 +128,7 @@ public struct SignedAtLeast : IFlagCondition
 public struct SignedGreater : IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => !t.Z && t.N == t.O;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => !t.Z && t.N == t.O;
 
 	[MethodImpl( AggressiveInlining )]
 	public static bool OfDifference<S>( ulong a, ulong b ) where S : struct, ISize => typeof( S ) == typeof( X ) ? (long)a > (long)b : (int)a > (int)b;
@@ -146,76 +146,76 @@ public struct SignedGreater : IFlagCondition
 public struct Always : ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => true;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => true;
 }
 
 public struct AllOf1<A, B> : ICondition where A : struct, ICondition where B : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
 }
 
 public struct AllOf2<A, B> : ICondition where A : struct, ICondition where B : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
 }
 
 public struct AllOf3<A, B> : ICondition where A : struct, ICondition where B : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
 }
 
 public struct AllOf4<A, B> : ICondition where A : struct, ICondition where B : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
 }
 
 public struct AllOf5<A, B> : ICondition where A : struct, ICondition where B : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => A.Holds( t, x, v, ref i ) & B.Holds( t, x, v, ref i );
 }
 
 public struct IsSingleOnly<N> : ICondition where N : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		int n = N.Of( ref i ) * 2;
-		return (v[n] >> 32 | v[n + 1]) == 0;
+		Float4 n = N.Whole( v, ref i );
+		return (Fp.Bits( n.Y ) | Fp.Bits( n.Z ) | Fp.Bits( n.W )) == 0;
 	}
 }
 
 public struct Unless<T> : ICondition where T : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => !T.Holds( t, x, v, ref i );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => !T.Holds( t, x, v, ref i );
 }
 
 public struct RegisterZero<S, D> : ICondition where S : struct, ISize where D : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => Reg.Trim<S>( D.Read( x, ref i ) ) == 0;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => Reg.Trim<S>( D.Read( x, ref i ) ) == 0;
 }
 
 public struct BitClear<D, K> : ICondition where D : struct, IIndex where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => (D.Read( x, ref i ) & 1UL << (int)K.Of( ref i )) == 0;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => (D.Read( x, ref i ) & 1UL << (int)K.Of( ref i )) == 0;
 }
 
 public struct DifferenceTest<S, D, N, B, Q> : ICondition
 	where S : struct, ISize where D : struct, IIndex where N : struct, IIndex where B : struct, IValue where Q : struct, IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong a = N.Read( x, ref i );
 		ulong b = B.Get( x, ref i );
-		D.Write( x, ref i, Reg.Trim<S>( a - b ) );
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? a - b : (uint)(a - b) );
 		return Q.OfDifference<S>( a, b );
 	}
 }
@@ -224,10 +224,10 @@ public struct SumTest<S, D, N, B, Q> : ICondition
 	where S : struct, ISize where D : struct, IIndex where N : struct, IIndex where B : struct, IValue where Q : struct, IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong sum = N.Read( x, ref i ) + B.Get( x, ref i );
-		D.Write( x, ref i, Reg.Trim<S>( sum ) );
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? sum : (uint)sum );
 		return Q.OfResult<S>( sum );
 	}
 }
@@ -236,10 +236,10 @@ public struct LogicTest<L, S, D, N, B, Q> : ICondition
 	where L : struct, ILogic where S : struct, ISize where D : struct, IIndex where N : struct, IIndex where B : struct, IValue where Q : struct, IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong result = L.Apply( N.Read( x, ref i ), B.Get( x, ref i ) );
-		D.Write( x, ref i, Reg.Trim<S>( result ) );
+		D.Write( x, ref i, typeof( S ) == typeof( X ) ? result : (uint)result );
 		return Q.OfResult<S>( result );
 	}
 }
@@ -247,7 +247,7 @@ public struct LogicTest<L, S, D, N, B, Q> : ICondition
 public struct FloatsTest<L, N, B, Q> : ICondition where L : struct, ILane where N : struct, IIndex where B : struct, ISource where Q : struct, IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => Q.OfFloats<L>( N.Bits<L>( v, ref i ), B.Lane<L>( v, 0, ref i ) );
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => Q.OfFloats<L>( N.Bits<L>( v, ref i ), B.Lane<L>( v, 0, ref i ) );
 }
 
 public struct DifferenceTestIf<S, P, N, B, K, Q> : ICondition
@@ -255,7 +255,7 @@ public struct DifferenceTestIf<S, P, N, B, K, Q> : ICondition
 	where Q : struct, IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 		=> P.Holds( t, x, v, ref i ) ? Q.OfDifference<S>( N.Read( x, ref i ), B.Get( x, ref i ) ) : Q.OfFlags( (uint)K.Of( ref i ) );
 }
 
@@ -264,18 +264,18 @@ public struct FloatsTestIf<L, P, N, M, K, Q> : ICondition
 	where Q : struct, IFlagCondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 		=> P.Holds( t, x, v, ref i ) ? Q.OfFloats<L>( N.Bits<L>( v, ref i ), M.Bits<L>( v, ref i ) ) : Q.OfFlags( (uint)K.Of( ref i ) );
 }
 
 public struct Decide<Q> : IOp where Q : struct, ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.Decision = Q.Holds( t, x, v, ref i );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.Decision = Q.Holds( t, x, v, ref i );
 }
 
 public struct Decided : ICondition
 {
 	[MethodImpl( AggressiveInlining )]
-	public static bool Holds( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.Decision;
+	public static bool Holds( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.Decision;
 }

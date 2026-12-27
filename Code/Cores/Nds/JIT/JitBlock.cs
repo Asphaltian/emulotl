@@ -8,7 +8,7 @@ public struct JitLink
 	public JitBlock Target;
 }
 
-public readonly record struct JitOp( string Step, ulong A, ulong B );
+public readonly record struct JitOp( Type Step, ulong A, ulong B );
 
 public sealed class JitBlock
 {
@@ -29,7 +29,7 @@ public sealed class JitBlock
 	public uint CodeOffset;
 	public byte[] Mem;
 
-	public Func<ARM, long, long> Run;
+	public JitRoutine Routine;
 	public bool Valid;
 	public int Mapping;
 	public bool PrivilegedOnly;

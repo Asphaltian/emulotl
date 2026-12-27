@@ -62,21 +62,76 @@ public struct MulSubLane : IWordElement
 public interface IBits
 {
 	static abstract ulong Apply( ulong d, ulong a, ulong b );
+	static abstract Float4 Apply( Float4 d, Float4 a, Float4 b );
 }
 
-public struct AndBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a & b; }
-public struct BicBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a & ~b; }
-public struct OrrBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a | b; }
-public struct OrnBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a | ~b; }
-public struct EorBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a ^ b; }
-public struct SelectBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => b ^ (b ^ a) & d; }
-public struct InsertTrueBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d ^ (d ^ a) & b; }
-public struct InsertFalseBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d ^ (d ^ a) & ~b; }
-public struct NotBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => ~a; }
-public struct OrrKeepBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d | b; }
-public struct BicKeepBits : IBits { [MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d & ~b; }
+public struct AndBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a & b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => a & b;
+}
 
-public struct Bitwise<F> : IWordElement where F : struct, IBits
+public struct BicBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a & ~b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => a & ~b;
+}
+
+public struct OrrBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a | b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => a | b;
+}
+
+public struct OrnBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a | ~b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => a | ~b;
+}
+
+public struct EorBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => a ^ b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => a ^ b;
+}
+
+public struct SelectBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => b ^ (b ^ a) & d;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => b ^ (b ^ a) & d;
+}
+
+public struct InsertTrueBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d ^ (d ^ a) & b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => d ^ (d ^ a) & b;
+}
+
+public struct InsertFalseBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d ^ (d ^ a) & ~b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => d ^ (d ^ a) & ~b;
+}
+
+public struct NotBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => ~a;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => ~a;
+}
+
+public struct OrrKeepBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d | b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => d | b;
+}
+
+public struct BicKeepBits : IBits
+{
+	[MethodImpl( AggressiveInlining )] public static ulong Apply( ulong d, ulong a, ulong b ) => d & ~b;
+	[MethodImpl( AggressiveInlining )] public static Float4 Apply( Float4 d, Float4 a, Float4 b ) => d & ~b;
+}
+
+public struct Bitwise<F> : IBitElement where F : struct, IBits
 {
 	[MethodImpl( AggressiveInlining )]
 	public static ulong Apply<L>( ArmThread t, ulong d, ulong a, ulong b ) where L : struct, ILane
@@ -85,6 +140,9 @@ public struct Bitwise<F> : IWordElement where F : struct, IBits
 	[MethodImpl( AggressiveInlining )]
 	public static ulong ApplyWord<L>( ArmThread t, ulong d, ulong a, ulong b ) where L : struct, ILane
 		=> F.Apply( d, a, b );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 ApplyWhole<L>( Float4 d, Float4 a, Float4 b ) where L : struct, ILane => F.Apply( d, a, b );
 }
 
 public struct EqualLane : IWordElement
@@ -459,10 +517,10 @@ public struct ReverseLanes<K> : IElement where K : struct, ILane
 
 public struct PolynomialLong<U, D, N, M> : IShared where U : struct, ISwitch where D : struct, IIndex where N : struct, IIndex where M : struct, IIndex
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
-		ulong a = v[N.Of( ref i ) * 2 + (typeof( U ) == typeof( Yes ) ? 1 : 0)];
-		ulong b = v[M.Of( ref i ) * 2 + (typeof( U ) == typeof( Yes ) ? 1 : 0)];
+		ulong a = Vector.Part<U>( N.Whole( v, ref i ) );
+		ulong b = Vector.Part<U>( M.Whole( v, ref i ) );
 		ulong low = 0;
 		ulong high = 0;
 		for ( int bit = 0; bit < 64; bit++ )
@@ -474,6 +532,6 @@ public struct PolynomialLong<U, D, N, M> : IShared where U : struct, ISwitch whe
 			if ( bit > 0 ) high ^= a >> (64 - bit);
 		}
 
-		Vector.Set( v, D.Of( ref i ), low, high );
+		D.SetWhole( v, ref i, Vector.Of( low, high ) );
 	}
 }

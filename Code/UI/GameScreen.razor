@@ -4,7 +4,7 @@
 
 @inherits PanelComponent
 
-<root class="@(GamePreferences.DisplayWithSmallScreen ? "small-screen" : "")">
+<root class="@RootClass">
 	@if ( Screens.Count > 0 )
 	{
 		<div class="@StackClass" @ref=ScreenStack
@@ -36,6 +36,8 @@
 	private static EmulatorComponent Emulator => EmulatorComponent.Current;
 	private static IReadOnlyList<Texture> Screens => Emulator?.ScreenTextures ?? [];
 	private static bool IsTouchable => Emulator?.HasTouchscreen == true && Screens.Count > 0;
+
+	private static string RootClass => (GamePreferences.DisplayWithSmallScreen ? "small-screen" : "") + (PauseMenu.Current?.IsVisible == true ? " paused" : "");
 
 	private static string StackClass => "screen-stack"
 		+ (IsTouchable ? " touchable" : "")
@@ -124,7 +126,7 @@
 		var hash = new HashCode();
 		hash.Add( StackClass );
 		hash.Add( IsSmooth );
-		hash.Add( GamePreferences.DisplayWithSmallScreen );
+		hash.Add( RootClass );
 		hash.Add( ShowMicrophoneHint );
 		hash.Add( ShowWaitHint );
 		hash.Add( ShowMenuHint );

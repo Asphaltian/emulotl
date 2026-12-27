@@ -253,7 +253,6 @@ public sealed partial class Renderer : IGpuRenderer
 
 	private void DrawLayer( Engine3D engine, GpuMemory memory, in DrawParameters draw, Primitive primitive, int layer, int layers )
 	{
-		uint[] registers = engine.Registers;
 		Prepare( CountStorageWords( engine, _state.Vertex, 0 )
 			+ CountStorageWords( engine, _state.Geometry, GeometryStageIndex )
 			+ CountStorageWords( engine, _state.Pixel, PixelStageIndex ) );
@@ -269,15 +268,7 @@ public sealed partial class Renderer : IGpuRenderer
 			return;
 
 		int alphaTest = StateReader.GetAlphaTest( engine );
-		_state.IsTested = alphaTest != 0 || area != new PixelRectangle( 0, 0, main.PixelWidth, main.PixelHeight );
-		StateReader.ReadCoverage( engine, _state, main );
-		StateReader.ReadVertices( engine, _state );
-		StateReader.ReadDepth( engine, _state, depth is not null, depth is not null && depth.Kind.HasStencil );
-		if ( StateReader.HasSeparateStencilMasks( engine ) )
-			Report( "Separate stencil masks are not supported" );
-		if ( main.Samples.Count > 1 && StateReader.HasAlphaToOne( engine ) )
-			Report( "Alpha to one is not supported" );
-
+		ReadState( engine, main, area, depth, alphaTest );
 		IndexRange indices = ReadIndices( engine, memory, draw, primitive );
 		if ( indices.Count == 0 || !_plan.HasSpace( 0 ) )
 			return;
@@ -299,18 +290,7 @@ public sealed partial class Renderer : IGpuRenderer
 		WriteHeader( engine, record, main, area, baseVertex, draw.FirstInstance );
 		_plan.Words[record + RecordLayout.Options] = GetOptions( engine, count, alphaTest );
 		FindInterpreters( count, record );
-		if ( primitive == Primitive.Points )
-		{
-			_plan.Words[record + layout.Point] = ToBits( StateReader.GetPointSize( engine ) );
-			_plan.Words[record + layout.Point + RecordLayout.PointScaleX] = ToBits( 2f / main.PixelWidth );
-			_plan.Words[record + layout.Point + RecordLayout.PointScaleY] = ToBits( -2f / main.PixelHeight );
-		}
-
-		if ( _state.IsLayered )
-			_plan.Words[record + layout.Layer] = (uint)(layer | layers << RecordLayout.LayerBits);
-
-		if ( _state.IsCounted )
-			_plan.Words[record + layout.Counter] = (uint)(_plan.Start / FramePlan.Capacity * SampleCounter.Capacity + counter);
+		WriteDrawValues( engine, record, main, primitive, layer, layers, counter );
 
 		IndexRange corners = indices;
 		if ( _state.Geometry is not null )
@@ -319,12 +299,7 @@ public sealed partial class Renderer : IGpuRenderer
 			corners = _buffers.GetSequence( _plan, Primitive.Triangles, indices.Count / _state.InputVertices * _state.Geometry.StripTriangles * 3 );
 		}
 
-		bool hasSharedIndices = registers[SamplerSelection] != 0;
-		WriteStage( registers, memory, _state.Vertex, GetUniforms( engine, 0 ), layout.Vertex, record, hasSharedIndices );
-		if ( _state.Geometry is not null )
-			WriteStage( registers, memory, _state.Geometry, GetUniforms( engine, GeometryStageIndex ), layout.Geometry, record, hasSharedIndices );
-		if ( _state.Pixel is not null )
-			WriteStage( registers, memory, _state.Pixel, GetUniforms( engine, PixelStageIndex ), layout.Pixel, record, hasSharedIndices );
+		WriteStages( engine, memory, record );
 		int countPlace = -1;
 		if ( draw.CountAddress != 0 )
 		{
@@ -341,17 +316,63 @@ public sealed partial class Renderer : IGpuRenderer
 			BindImage( image );
 
 		int argument = _plan.AddArguments( (uint)corners.Count, (uint)draw.InstanceCount, (uint)corners.First, (uint)(_plan.Start + record) );
-		_group.Add( new GroupedDraw( argument, countPlace, _groupPipelines.Count, _state.Geometry is null && IndexConverter.IsLine( primitive ) ) );
-		for ( int i = 0; i < Math.Max( count, 1 ); i++ )
-			_groupPipelines.Add( _drawPipelines[i] );
-		for ( int i = 1; i < count; i++ )
-			_hasLayers |= _drawPipelines[i].Pipeline is not null;
+		AddToGroup( argument, countPlace, count, _state.Geometry is null && IndexConverter.IsLine( primitive ) );
 		for ( int i = 0; i < count; i++ )
 			_surfaces.Touch( _plan, memory, _targets[i] );
 		if ( writesDepth )
 			_surfaces.Touch( _plan, memory, depth );
 		if ( image is not null )
 			KeepImage( memory, image );
+	}
+
+	private void ReadState( Engine3D engine, RenderSurface main, in PixelRectangle area, RenderSurface depth, int alphaTest )
+	{
+		_state.IsTested = alphaTest != 0 || area != new PixelRectangle( 0, 0, main.PixelWidth, main.PixelHeight );
+		StateReader.ReadCoverage( engine, _state, main );
+		StateReader.ReadVertices( engine, _state );
+		StateReader.ReadDepth( engine, _state, depth is not null, depth is not null && depth.Kind.HasStencil );
+		if ( StateReader.HasSeparateStencilMasks( engine ) )
+			Report( "Separate stencil masks are not supported" );
+		if ( main.Samples.Count > 1 && StateReader.HasAlphaToOne( engine ) )
+			Report( "Alpha to one is not supported" );
+	}
+
+	private void WriteDrawValues( Engine3D engine, int record, RenderSurface main, Primitive primitive, int layer, int layers, int counter )
+	{
+		RecordLayout layout = _shape.Layout;
+		if ( primitive == Primitive.Points )
+		{
+			_plan.Words[record + layout.Point] = ToBits( StateReader.GetPointSize( engine ) );
+			_plan.Words[record + layout.Point + RecordLayout.PointScaleX] = ToBits( 2f / main.PixelWidth );
+			_plan.Words[record + layout.Point + RecordLayout.PointScaleY] = ToBits( -2f / main.PixelHeight );
+		}
+
+		if ( _state.IsLayered )
+			_plan.Words[record + layout.Layer] = (uint)(layer | layers << RecordLayout.LayerBits);
+
+		if ( _state.IsCounted )
+			_plan.Words[record + layout.Counter] = (uint)(_plan.Start / FramePlan.Capacity * SampleCounter.Capacity + counter);
+	}
+
+	private void WriteStages( Engine3D engine, GpuMemory memory, int record )
+	{
+		uint[] registers = engine.Registers;
+		RecordLayout layout = _shape.Layout;
+		bool hasSharedIndices = registers[SamplerSelection] != 0;
+		WriteStage( registers, memory, _state.Vertex, GetUniforms( engine, 0 ), layout.Vertex, record, hasSharedIndices );
+		if ( _state.Geometry is not null )
+			WriteStage( registers, memory, _state.Geometry, GetUniforms( engine, GeometryStageIndex ), layout.Geometry, record, hasSharedIndices );
+		if ( _state.Pixel is not null )
+			WriteStage( registers, memory, _state.Pixel, GetUniforms( engine, PixelStageIndex ), layout.Pixel, record, hasSharedIndices );
+	}
+
+	private void AddToGroup( int argument, int countPlace, int count, bool areLines )
+	{
+		_group.Add( new GroupedDraw( argument, countPlace, _groupPipelines.Count, areLines ) );
+		for ( int i = 0; i < Math.Max( count, 1 ); i++ )
+			_groupPipelines.Add( _drawPipelines[i] );
+		for ( int i = 1; i < count; i++ )
+			_hasLayers |= _drawPipelines[i].Pipeline is not null;
 	}
 
 	private void BindImage( RenderSurface image )

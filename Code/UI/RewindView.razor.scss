@@ -12,14 +12,18 @@ RewindView
 	justify-content: center;
 	gap: 32px;
 	font-family: $font;
+	background-color: #040507;
 	opacity: 0;
 	pointer-events: none;
-	transition: opacity 0.2s ease-out;
+	filter-tint: rgba( 255, 255, 255, 0 );
+	transition: filter-tint 0.2s ease-out, opacity 0s linear 0.2s;
 
 	&.visible
 	{
 		opacity: 1;
 		pointer-events: all;
+		filter-tint: #ffffff;
+		transition: filter-tint 0.2s ease-out, opacity 0s linear 0s;
 	}
 
 	.rewind-preview

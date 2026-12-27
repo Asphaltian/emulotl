@@ -12,13 +12,14 @@ public sealed class WaitSpinner : Panel
 	public override void OnDraw( Painter painter )
 	{
 		Rect bounds = painter.Bounds;
+		Color color = ComputedStyle?.FontColor ?? Color.White;
 		float radius = MathF.Min( bounds.Width, bounds.Height ) * 0.5f;
 
 		using var scope = painter.Scope();
 		painter.Stroke = Stroke.None;
-		painter.Fill = Color.White.WithAlpha( TrackOpacity );
+		painter.Fill = color.WithAlpha( TrackOpacity );
 		painter.Ring( bounds.Center, radius * RingShare, radius );
-		painter.Fill = Color.White;
+		painter.Fill = color;
 		painter.Ring( bounds.Center, radius * RingShare, radius, 360f * (RealTime.Now / SecondsPerTurn % 1f), SweepAngle );
 	}
 }

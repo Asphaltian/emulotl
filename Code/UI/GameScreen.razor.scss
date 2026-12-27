@@ -66,11 +66,21 @@ GameScreen
 		border-radius: 12px;
 		background-color: rgba( 0, 0, 0, 0.75 );
 		font-family: $font;
+		color: #ffffff;
 		opacity: 0;
 		transition: opacity 0.2s ease-out;
 		z-index: 2;
 
 		&.visible { opacity: 1; }
+	}
+
+	&.paused
+	{
+		.microphone-hint, .menu-hint, .wait-hint
+		{
+			opacity: 0;
+			transition: opacity 0s;
+		}
 	}
 
 	.hint-label

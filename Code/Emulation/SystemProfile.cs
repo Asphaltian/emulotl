@@ -52,6 +52,7 @@ public sealed class SystemProfile
 	public required int ClockRate { get; init; }
 	public required int CyclesPerFrame { get; init; }
 	public int FramesAhead { get; init; } = 1;
+	public int MostFramesAhead { get; init; } = 1;
 	public required InputButton[] Buttons { get; init; }
 	public InputStick[] Sticks { get; init; } = [];
 	public string[] MenuButtons { get; init; } = ["UI_ZL", "UI_ZR"];

@@ -225,7 +225,7 @@
           "__guid": "d7afa60c-2510-4531-9c7f-cb985d80600a",
           "__version": 2,
           "Flags": 0,
-          "Name": "Add Games Modal",
+          "Name": "Add Software Modal",
           "Position": "0,0,0",
           "Rotation": "0,0,0,1",
           "Scale": "1,1,1",
@@ -238,7 +238,7 @@
           "OwnerTransfer": 1,
           "Components": [
             {
-              "__type": "Emulotl.AddGamesModal",
+              "__type": "Emulotl.AddSoftwareModal",
               "__guid": "f85e3209-0253-42a2-a8ab-01639db5235a",
               "__enabled": true,
               "Flags": 0,
@@ -302,6 +302,37 @@
             {
               "__type": "Emulotl.NetplayModal",
               "__guid": "4fea162f-5147-405b-a257-39ee197e40a6",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "c9746743-49b5-4fb9-83aa-ddcfcc9ec09b",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Keyboard Screen",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Emulotl.KeyboardScreen",
+              "__guid": "049705ac-be76-4d4d-a2e4-0de3736dcb6f",
               "__enabled": true,
               "Flags": 0,
               "OnComponentDestroy": null,

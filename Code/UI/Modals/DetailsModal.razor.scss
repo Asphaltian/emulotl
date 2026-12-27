@@ -3,19 +3,19 @@
 .dialog-root .dialog.details
 {
 	width: 1400px;
-	max-height: 720px;
+	max-height: 820px;
 	padding: 48px;
 	flex-direction: row;
 	gap: 48px;
 
-	&.reserved { height: 720px; }
+	&.reserved { height: 820px; }
 }
 
 .dialog-root.visible.waiting .dialog.details
 {
-	opacity: 0;
+	filter-tint: rgba( 255, 255, 255, 0 );
 	transform: translateY( 12px );
-	transition: opacity 0s linear, transform 0s linear;
+	transition: filter-tint 0s linear, transform 0s linear;
 }
 
 .details-art

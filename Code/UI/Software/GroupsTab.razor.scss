@@ -1,0 +1,46 @@
+@import "/UI/Styles/Empty.scss";
+
+GroupsTab
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+
+	SoftwarePicker, RailGrid, .group-page, .empty-page
+	{
+		filter-tint: #ffffff;
+		transition: filter-tint 0.16s ease-out;
+
+		&:intro { filter-tint: rgba( 255, 255, 255, 0 ); }
+		&:outro { transition: filter-tint 0s; }
+	}
+}
+
+.group-page
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.group-list
+{
+	position: absolute;
+	left: 212px;
+	right: 18px;
+	top: 79px;
+	bottom: 97px;
+	padding: 67px 24px 48px 24px;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 28px;
+	overflow-x: hidden;
+	overflow-y: scroll;
+	scrollbar-width: 8px;
+	scrollbar-color: $text-secondary transparent;
+}

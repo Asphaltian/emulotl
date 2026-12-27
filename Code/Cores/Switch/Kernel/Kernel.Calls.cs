@@ -566,8 +566,12 @@ public sealed partial class Kernel
 		Memory.Write64( address + 0xF8, cpu.X[ArmThread.SP] );
 		Memory.Write64( address + 0x100, cpu.PC );
 		Memory.Write64( address + 0x108, cpu.Nzcv );
-		for ( int i = 0; i < ArmThread.VectorWords; i++ )
-			Memory.Write64( address + 0x110 + (ulong)i * 8, cpu.V[i] );
+		for ( int i = 0; i < ArmThread.VectorCount; i++ )
+		{
+			ulong slot = address + 0x110 + (ulong)i * 16;
+			Memory.Write64( slot, Vector.Low( cpu.V[i] ) );
+			Memory.Write64( slot + 8, Vector.High( cpu.V[i] ) );
+		}
 		Memory.Write32( address + 0x310, cpu.Fpcr );
 		Memory.Write32( address + 0x314, cpu.Fpsr );
 		Memory.Write64( address + 0x318, cpu.TpidrEl0 );

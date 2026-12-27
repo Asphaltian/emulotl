@@ -1,0 +1,186 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	<RailGrid @ref=Content
+		Rail=@(CanAdd ? BrowseRail : PickRail)
+		RailActive=@((_view.IsFiltered ? 1 << FilterItem : 0) | (_view.Keyword.Length > 0 ? 1 << SearchItem : 0))
+		RailPressed=@PressRail
+		Games=@_shown
+		Chosen=@Chosen
+		Touched=@Touched
+		CardSize=@CardSize
+		Caption=@(Games.Count > 0 ? SortLabels[(int)_view.Sort] : null)
+		Note=@Note
+		Status=@(Games.Count > 0 ? "#allsoftware.noresults" : "#allsoftware.empty")
+		Checked=@Checked
+		Focused=@Focused
+		Launching=@Launching
+		Blocked=@Blocked />
+</root>
+
+@code
+{
+	private const int FilterItem = 0;
+	private const int SortItem = 1;
+	private const int SearchItem = 2;
+	private const int AddItem = 3;
+	private const int MaxKeywordLength = 32;
+
+	private static readonly RailItem[] PickRail =
+	[
+		new( "/ui/rail-filter.svg", "#allsoftware.filter" ),
+		new( "/ui/rail-sort.svg", "#allsoftware.sort" ),
+		new( "/ui/rail-search.svg", "#allsoftware.search" )
+	];
+
+	private static readonly RailItem[] BrowseRail = [.. PickRail, new( "/ui/rail-add.svg", "#addsoftware.title" )];
+
+	private static readonly string[] SortLabels =
+	[
+		"#allsoftware.sort.recent",
+		"#allsoftware.sort.longest",
+		"#allsoftware.sort.shortest",
+		"#allsoftware.sort.title"
+	];
+
+	private static readonly string[] SearchLabels = ["#allsoftware.search.keyword", "#allsoftware.search.clear"];
+
+	[Parameter] public AllSoftwarePage Page { get; set; }
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; } = [];
+	[Parameter] public Action<GameEntry> Chosen { get; set; }
+	[Parameter] public Action Touched { get; set; }
+	[Parameter] public bool CanAdd { get; set; }
+	[Parameter] public float CardSize { get; set; } = 244f;
+	[Parameter] public ICollection<string> Checked { get; set; }
+	[Parameter] public bool Focused { get; set; } = true;
+	[Parameter] public bool Launching { get; set; }
+	[Parameter] public bool Blocked { get; set; }
+
+	private RailGrid Content { get; set; }
+
+	private readonly SoftwareView _view = new();
+	private IReadOnlyList<GameEntry> _arranged;
+	private List<GameEntry> _shown = [];
+	private SystemProfile[] _systems = [];
+
+	public GameEntry SelectedGame => Content?.SelectedGame;
+
+	private string Note => _view.Keyword.Length > 0 ? $"“{_view.Keyword}”" : string.Join( ", ", ShownFilters() );
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		if ( _arranged == Games )
+			return;
+
+		_arranged = Games;
+		_systems = [.. SystemRegistry.All.Where( system => Games.Any( game => game.SystemId == system.Id ) )];
+		Arrange();
+	}
+
+	public bool Navigate( FocusInput.NavTriggers nav ) => Content.Navigate( nav );
+
+	public void Accept() => Content.Accept();
+
+	public void Arrange()
+	{
+		_shown = _view.Arrange( Games );
+		StateHasChanged();
+	}
+
+	public bool GoBack()
+	{
+		if ( _view.Keyword.Length == 0 )
+			return false;
+
+		Sound.Play( UiSound.Back );
+		Search( string.Empty );
+		return true;
+	}
+
+	private void PressRail( int item )
+	{
+		switch ( item )
+		{
+			case FilterItem:
+				OpenFilter();
+				break;
+			case SortItem:
+				Page.Options.Open( "#allsoftware.sort.software", SortLabels, (int)_view.Sort, Sort );
+				break;
+			case SearchItem when _view.Keyword.Length > 0:
+				Page.Options.OpenActions( "#allsoftware.search", SearchLabels, ChooseSearch );
+				break;
+			case SearchItem:
+				AskKeyword();
+				break;
+			case AddItem:
+				AddSoftwareModal.Current?.Show();
+				break;
+		}
+	}
+
+	private IEnumerable<string> ShownFilters()
+	{
+		foreach ( SystemProfile system in _systems )
+		{
+			if ( _view.Systems.Contains( system.Id ) )
+				yield return system.DisplayName;
+		}
+
+		if ( _view.OnlyUngrouped )
+			yield return Game.Language.GetPhrase( "allsoftware.filter.ungrouped" );
+	}
+
+	private void OpenFilter()
+	{
+		string[] labels = [.. _systems.Select( system => system.DisplayName ), "#allsoftware.filter.ungrouped"];
+		HashSet<int> chosen = [.. Enumerable.Range( 0, _systems.Length ).Where( index => _view.Systems.Contains( _systems[index].Id ) )];
+		if ( _view.OnlyUngrouped )
+			chosen.Add( _systems.Length );
+		Page.Options.OpenMultiple( "#allsoftware.filter.multiple", labels, chosen, ToggleFilter );
+	}
+
+	private void ToggleFilter( int index )
+	{
+		if ( index == _systems.Length )
+			_view.OnlyUngrouped = !_view.OnlyUngrouped;
+		else if ( !_view.Systems.Remove( _systems[index].Id ) )
+			_view.Systems.Add( _systems[index].Id );
+		Arrange();
+	}
+
+	private void Sort( int sort )
+	{
+		_view.Sort = (SoftwareSort)sort;
+		Arrange();
+	}
+
+	private void ChooseSearch( int choice )
+	{
+		if ( choice == 0 )
+			AskKeyword();
+		else
+			Search( string.Empty );
+	}
+
+	private void AskKeyword()
+	{
+		TextPrompt prompt = new() { Header = "#allsoftware.search.enter", Submit = "#allsoftware.search", MinLength = 1, MaxLength = MaxKeywordLength, ShowsLength = true };
+		KeyboardScreen.Current.Ask( prompt, _view.Keyword, Search );
+	}
+
+	private void Search( string keyword )
+	{
+		_view.Keyword = keyword.Trim();
+		Arrange();
+	}
+
+	protected override int BuildHash() => HashCode.Combine(
+		HashCode.Combine( _shown, Games, CanAdd, CardSize, _view.Sort, _view.Keyword, _view.IsFiltered ),
+		HashCode.Combine( Checked, Checked?.Count, Focused, Launching, Blocked ) );
+}

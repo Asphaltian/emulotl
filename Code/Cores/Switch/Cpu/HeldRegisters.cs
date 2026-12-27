@@ -7,8 +7,8 @@ public struct Frame
 {
 	public ulong X0, X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15;
 	public ulong X16, X17, X18, X19, X20, X21, X22, X23, X24, X25, X26, X27, X28, X29, X30, X31;
-	public float S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15;
-	public float S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29, S30, S31;
+	public Float4 V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15;
+	public Float4 V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, V31;
 	public ulong Imm;
 	public ulong Imm2;
 	public byte D;
@@ -28,7 +28,12 @@ public struct HolderX0<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[0] : typeof( S ) == typeof( Fetched ) ? i.X0 = x[0] : i.X0;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X0 = typeof( S ) == typeof( Held ) ? value : x[0] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[0] = value;
+		i.X0 = value;
+	}
 }
 
 public struct HolderX1<S> : IIndex where S : struct
@@ -37,7 +42,12 @@ public struct HolderX1<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[1] : typeof( S ) == typeof( Fetched ) ? i.X1 = x[1] : i.X1;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X1 = typeof( S ) == typeof( Held ) ? value : x[1] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[1] = value;
+		i.X1 = value;
+	}
 }
 
 public struct HolderX2<S> : IIndex where S : struct
@@ -46,7 +56,12 @@ public struct HolderX2<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[2] : typeof( S ) == typeof( Fetched ) ? i.X2 = x[2] : i.X2;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X2 = typeof( S ) == typeof( Held ) ? value : x[2] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[2] = value;
+		i.X2 = value;
+	}
 }
 
 public struct HolderX3<S> : IIndex where S : struct
@@ -55,7 +70,12 @@ public struct HolderX3<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[3] : typeof( S ) == typeof( Fetched ) ? i.X3 = x[3] : i.X3;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X3 = typeof( S ) == typeof( Held ) ? value : x[3] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[3] = value;
+		i.X3 = value;
+	}
 }
 
 public struct HolderX4<S> : IIndex where S : struct
@@ -64,7 +84,12 @@ public struct HolderX4<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[4] : typeof( S ) == typeof( Fetched ) ? i.X4 = x[4] : i.X4;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X4 = typeof( S ) == typeof( Held ) ? value : x[4] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[4] = value;
+		i.X4 = value;
+	}
 }
 
 public struct HolderX5<S> : IIndex where S : struct
@@ -73,7 +98,12 @@ public struct HolderX5<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[5] : typeof( S ) == typeof( Fetched ) ? i.X5 = x[5] : i.X5;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X5 = typeof( S ) == typeof( Held ) ? value : x[5] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[5] = value;
+		i.X5 = value;
+	}
 }
 
 public struct HolderX6<S> : IIndex where S : struct
@@ -82,7 +112,12 @@ public struct HolderX6<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[6] : typeof( S ) == typeof( Fetched ) ? i.X6 = x[6] : i.X6;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X6 = typeof( S ) == typeof( Held ) ? value : x[6] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[6] = value;
+		i.X6 = value;
+	}
 }
 
 public struct HolderX7<S> : IIndex where S : struct
@@ -91,7 +126,12 @@ public struct HolderX7<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[7] : typeof( S ) == typeof( Fetched ) ? i.X7 = x[7] : i.X7;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X7 = typeof( S ) == typeof( Held ) ? value : x[7] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[7] = value;
+		i.X7 = value;
+	}
 }
 
 public struct HolderX8<S> : IIndex where S : struct
@@ -100,7 +140,12 @@ public struct HolderX8<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[8] : typeof( S ) == typeof( Fetched ) ? i.X8 = x[8] : i.X8;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X8 = typeof( S ) == typeof( Held ) ? value : x[8] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[8] = value;
+		i.X8 = value;
+	}
 }
 
 public struct HolderX9<S> : IIndex where S : struct
@@ -109,7 +154,12 @@ public struct HolderX9<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[9] : typeof( S ) == typeof( Fetched ) ? i.X9 = x[9] : i.X9;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X9 = typeof( S ) == typeof( Held ) ? value : x[9] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[9] = value;
+		i.X9 = value;
+	}
 }
 
 public struct HolderX10<S> : IIndex where S : struct
@@ -118,7 +168,12 @@ public struct HolderX10<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[10] : typeof( S ) == typeof( Fetched ) ? i.X10 = x[10] : i.X10;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X10 = typeof( S ) == typeof( Held ) ? value : x[10] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[10] = value;
+		i.X10 = value;
+	}
 }
 
 public struct HolderX11<S> : IIndex where S : struct
@@ -127,7 +182,12 @@ public struct HolderX11<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[11] : typeof( S ) == typeof( Fetched ) ? i.X11 = x[11] : i.X11;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X11 = typeof( S ) == typeof( Held ) ? value : x[11] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[11] = value;
+		i.X11 = value;
+	}
 }
 
 public struct HolderX12<S> : IIndex where S : struct
@@ -136,7 +196,12 @@ public struct HolderX12<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[12] : typeof( S ) == typeof( Fetched ) ? i.X12 = x[12] : i.X12;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X12 = typeof( S ) == typeof( Held ) ? value : x[12] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[12] = value;
+		i.X12 = value;
+	}
 }
 
 public struct HolderX13<S> : IIndex where S : struct
@@ -145,7 +210,12 @@ public struct HolderX13<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[13] : typeof( S ) == typeof( Fetched ) ? i.X13 = x[13] : i.X13;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X13 = typeof( S ) == typeof( Held ) ? value : x[13] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[13] = value;
+		i.X13 = value;
+	}
 }
 
 public struct HolderX14<S> : IIndex where S : struct
@@ -154,7 +224,12 @@ public struct HolderX14<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[14] : typeof( S ) == typeof( Fetched ) ? i.X14 = x[14] : i.X14;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X14 = typeof( S ) == typeof( Held ) ? value : x[14] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[14] = value;
+		i.X14 = value;
+	}
 }
 
 public struct HolderX15<S> : IIndex where S : struct
@@ -163,7 +238,12 @@ public struct HolderX15<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[15] : typeof( S ) == typeof( Fetched ) ? i.X15 = x[15] : i.X15;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X15 = typeof( S ) == typeof( Held ) ? value : x[15] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[15] = value;
+		i.X15 = value;
+	}
 }
 
 public struct HolderX16<S> : IIndex where S : struct
@@ -172,7 +252,12 @@ public struct HolderX16<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[16] : typeof( S ) == typeof( Fetched ) ? i.X16 = x[16] : i.X16;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X16 = typeof( S ) == typeof( Held ) ? value : x[16] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[16] = value;
+		i.X16 = value;
+	}
 }
 
 public struct HolderX17<S> : IIndex where S : struct
@@ -181,7 +266,12 @@ public struct HolderX17<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[17] : typeof( S ) == typeof( Fetched ) ? i.X17 = x[17] : i.X17;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X17 = typeof( S ) == typeof( Held ) ? value : x[17] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[17] = value;
+		i.X17 = value;
+	}
 }
 
 public struct HolderX18<S> : IIndex where S : struct
@@ -190,7 +280,12 @@ public struct HolderX18<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[18] : typeof( S ) == typeof( Fetched ) ? i.X18 = x[18] : i.X18;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X18 = typeof( S ) == typeof( Held ) ? value : x[18] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[18] = value;
+		i.X18 = value;
+	}
 }
 
 public struct HolderX19<S> : IIndex where S : struct
@@ -199,7 +294,12 @@ public struct HolderX19<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[19] : typeof( S ) == typeof( Fetched ) ? i.X19 = x[19] : i.X19;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X19 = typeof( S ) == typeof( Held ) ? value : x[19] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[19] = value;
+		i.X19 = value;
+	}
 }
 
 public struct HolderX20<S> : IIndex where S : struct
@@ -208,7 +308,12 @@ public struct HolderX20<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[20] : typeof( S ) == typeof( Fetched ) ? i.X20 = x[20] : i.X20;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X20 = typeof( S ) == typeof( Held ) ? value : x[20] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[20] = value;
+		i.X20 = value;
+	}
 }
 
 public struct HolderX21<S> : IIndex where S : struct
@@ -217,7 +322,12 @@ public struct HolderX21<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[21] : typeof( S ) == typeof( Fetched ) ? i.X21 = x[21] : i.X21;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X21 = typeof( S ) == typeof( Held ) ? value : x[21] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[21] = value;
+		i.X21 = value;
+	}
 }
 
 public struct HolderX22<S> : IIndex where S : struct
@@ -226,7 +336,12 @@ public struct HolderX22<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[22] : typeof( S ) == typeof( Fetched ) ? i.X22 = x[22] : i.X22;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X22 = typeof( S ) == typeof( Held ) ? value : x[22] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[22] = value;
+		i.X22 = value;
+	}
 }
 
 public struct HolderX23<S> : IIndex where S : struct
@@ -235,7 +350,12 @@ public struct HolderX23<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[23] : typeof( S ) == typeof( Fetched ) ? i.X23 = x[23] : i.X23;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X23 = typeof( S ) == typeof( Held ) ? value : x[23] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[23] = value;
+		i.X23 = value;
+	}
 }
 
 public struct HolderX24<S> : IIndex where S : struct
@@ -244,7 +364,12 @@ public struct HolderX24<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[24] : typeof( S ) == typeof( Fetched ) ? i.X24 = x[24] : i.X24;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X24 = typeof( S ) == typeof( Held ) ? value : x[24] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[24] = value;
+		i.X24 = value;
+	}
 }
 
 public struct HolderX25<S> : IIndex where S : struct
@@ -253,7 +378,12 @@ public struct HolderX25<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[25] : typeof( S ) == typeof( Fetched ) ? i.X25 = x[25] : i.X25;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X25 = typeof( S ) == typeof( Held ) ? value : x[25] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[25] = value;
+		i.X25 = value;
+	}
 }
 
 public struct HolderX26<S> : IIndex where S : struct
@@ -262,7 +392,12 @@ public struct HolderX26<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[26] : typeof( S ) == typeof( Fetched ) ? i.X26 = x[26] : i.X26;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X26 = typeof( S ) == typeof( Held ) ? value : x[26] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[26] = value;
+		i.X26 = value;
+	}
 }
 
 public struct HolderX27<S> : IIndex where S : struct
@@ -271,7 +406,12 @@ public struct HolderX27<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[27] : typeof( S ) == typeof( Fetched ) ? i.X27 = x[27] : i.X27;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X27 = typeof( S ) == typeof( Held ) ? value : x[27] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[27] = value;
+		i.X27 = value;
+	}
 }
 
 public struct HolderX28<S> : IIndex where S : struct
@@ -280,7 +420,12 @@ public struct HolderX28<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[28] : typeof( S ) == typeof( Fetched ) ? i.X28 = x[28] : i.X28;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X28 = typeof( S ) == typeof( Held ) ? value : x[28] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[28] = value;
+		i.X28 = value;
+	}
 }
 
 public struct HolderX29<S> : IIndex where S : struct
@@ -289,7 +434,12 @@ public struct HolderX29<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[29] : typeof( S ) == typeof( Fetched ) ? i.X29 = x[29] : i.X29;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X29 = typeof( S ) == typeof( Held ) ? value : x[29] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[29] = value;
+		i.X29 = value;
+	}
 }
 
 public struct HolderX30<S> : IIndex where S : struct
@@ -298,7 +448,12 @@ public struct HolderX30<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[30] : typeof( S ) == typeof( Fetched ) ? i.X30 = x[30] : i.X30;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X30 = typeof( S ) == typeof( Held ) ? value : x[30] = value;
+	public static void Write( ulong[] x, ref Frame i, ulong value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			x[30] = value;
+		i.X30 = value;
+	}
 }
 
 public struct HolderX31<S> : IIndex where S : struct
@@ -307,709 +462,842 @@ public struct HolderX31<S> : IIndex where S : struct
 	public static ulong Read( ulong[] x, ref Frame i ) => typeof( S ) == typeof( Written ) ? x[31] : typeof( S ) == typeof( Fetched ) ? i.X31 = x[31] : i.X31;
 
 	[MethodImpl( AggressiveInlining )]
-	public static void Write( ulong[] x, ref Frame i, ulong value ) => i.X31 = typeof( S ) == typeof( Held ) ? value : x[31] = value;
-}
-
-public struct HolderS0<S> : IIndex where S : struct
-{
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
-
-	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
-
-	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
-
-	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[0] ) : typeof( S ) == typeof( Fetched ) ? i.S0 = Fp.F32( v[0] ) : i.S0;
-
-	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static void Write( ulong[] x, ref Frame i, ulong value )
 	{
-		i.S0 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 0, Fp.Bits( value ), 0 );
+			x[31] = value;
+		i.X31 = value;
 	}
 }
 
-public struct HolderS1<S> : IIndex where S : struct
+public struct HolderV0<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[2] ) : typeof( S ) == typeof( Fetched ) ? i.S1 = Fp.F32( v[2] ) : i.S1;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[0] : typeof( S ) == typeof( Fetched ) ? i.V0 = v[0] : i.V0;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S1 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 1, Fp.Bits( value ), 0 );
+			v[0] = value;
+		i.V0 = value;
 	}
 }
 
-public struct HolderS2<S> : IIndex where S : struct
+public struct HolderV1<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[4] ) : typeof( S ) == typeof( Fetched ) ? i.S2 = Fp.F32( v[4] ) : i.S2;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[1] : typeof( S ) == typeof( Fetched ) ? i.V1 = v[1] : i.V1;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S2 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 2, Fp.Bits( value ), 0 );
+			v[1] = value;
+		i.V1 = value;
 	}
 }
 
-public struct HolderS3<S> : IIndex where S : struct
+public struct HolderV2<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[6] ) : typeof( S ) == typeof( Fetched ) ? i.S3 = Fp.F32( v[6] ) : i.S3;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[2] : typeof( S ) == typeof( Fetched ) ? i.V2 = v[2] : i.V2;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S3 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 3, Fp.Bits( value ), 0 );
+			v[2] = value;
+		i.V2 = value;
 	}
 }
 
-public struct HolderS4<S> : IIndex where S : struct
+public struct HolderV3<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[8] ) : typeof( S ) == typeof( Fetched ) ? i.S4 = Fp.F32( v[8] ) : i.S4;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[3] : typeof( S ) == typeof( Fetched ) ? i.V3 = v[3] : i.V3;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S4 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 4, Fp.Bits( value ), 0 );
+			v[3] = value;
+		i.V3 = value;
 	}
 }
 
-public struct HolderS5<S> : IIndex where S : struct
+public struct HolderV4<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[10] ) : typeof( S ) == typeof( Fetched ) ? i.S5 = Fp.F32( v[10] ) : i.S5;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[4] : typeof( S ) == typeof( Fetched ) ? i.V4 = v[4] : i.V4;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S5 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 5, Fp.Bits( value ), 0 );
+			v[4] = value;
+		i.V4 = value;
 	}
 }
 
-public struct HolderS6<S> : IIndex where S : struct
+public struct HolderV5<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[12] ) : typeof( S ) == typeof( Fetched ) ? i.S6 = Fp.F32( v[12] ) : i.S6;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[5] : typeof( S ) == typeof( Fetched ) ? i.V5 = v[5] : i.V5;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S6 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 6, Fp.Bits( value ), 0 );
+			v[5] = value;
+		i.V5 = value;
 	}
 }
 
-public struct HolderS7<S> : IIndex where S : struct
+public struct HolderV6<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[14] ) : typeof( S ) == typeof( Fetched ) ? i.S7 = Fp.F32( v[14] ) : i.S7;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[6] : typeof( S ) == typeof( Fetched ) ? i.V6 = v[6] : i.V6;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S7 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 7, Fp.Bits( value ), 0 );
+			v[6] = value;
+		i.V6 = value;
 	}
 }
 
-public struct HolderS8<S> : IIndex where S : struct
+public struct HolderV7<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[16] ) : typeof( S ) == typeof( Fetched ) ? i.S8 = Fp.F32( v[16] ) : i.S8;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[7] : typeof( S ) == typeof( Fetched ) ? i.V7 = v[7] : i.V7;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S8 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 8, Fp.Bits( value ), 0 );
+			v[7] = value;
+		i.V7 = value;
 	}
 }
 
-public struct HolderS9<S> : IIndex where S : struct
+public struct HolderV8<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[18] ) : typeof( S ) == typeof( Fetched ) ? i.S9 = Fp.F32( v[18] ) : i.S9;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[8] : typeof( S ) == typeof( Fetched ) ? i.V8 = v[8] : i.V8;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S9 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 9, Fp.Bits( value ), 0 );
+			v[8] = value;
+		i.V8 = value;
 	}
 }
 
-public struct HolderS10<S> : IIndex where S : struct
+public struct HolderV9<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[20] ) : typeof( S ) == typeof( Fetched ) ? i.S10 = Fp.F32( v[20] ) : i.S10;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[9] : typeof( S ) == typeof( Fetched ) ? i.V9 = v[9] : i.V9;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S10 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 10, Fp.Bits( value ), 0 );
+			v[9] = value;
+		i.V9 = value;
 	}
 }
 
-public struct HolderS11<S> : IIndex where S : struct
+public struct HolderV10<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[22] ) : typeof( S ) == typeof( Fetched ) ? i.S11 = Fp.F32( v[22] ) : i.S11;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[10] : typeof( S ) == typeof( Fetched ) ? i.V10 = v[10] : i.V10;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S11 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 11, Fp.Bits( value ), 0 );
+			v[10] = value;
+		i.V10 = value;
 	}
 }
 
-public struct HolderS12<S> : IIndex where S : struct
+public struct HolderV11<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[24] ) : typeof( S ) == typeof( Fetched ) ? i.S12 = Fp.F32( v[24] ) : i.S12;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[11] : typeof( S ) == typeof( Fetched ) ? i.V11 = v[11] : i.V11;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S12 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 12, Fp.Bits( value ), 0 );
+			v[11] = value;
+		i.V11 = value;
 	}
 }
 
-public struct HolderS13<S> : IIndex where S : struct
+public struct HolderV12<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[26] ) : typeof( S ) == typeof( Fetched ) ? i.S13 = Fp.F32( v[26] ) : i.S13;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[12] : typeof( S ) == typeof( Fetched ) ? i.V12 = v[12] : i.V12;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S13 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 13, Fp.Bits( value ), 0 );
+			v[12] = value;
+		i.V12 = value;
 	}
 }
 
-public struct HolderS14<S> : IIndex where S : struct
+public struct HolderV13<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[28] ) : typeof( S ) == typeof( Fetched ) ? i.S14 = Fp.F32( v[28] ) : i.S14;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[13] : typeof( S ) == typeof( Fetched ) ? i.V13 = v[13] : i.V13;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S14 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 14, Fp.Bits( value ), 0 );
+			v[13] = value;
+		i.V13 = value;
 	}
 }
 
-public struct HolderS15<S> : IIndex where S : struct
+public struct HolderV14<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[30] ) : typeof( S ) == typeof( Fetched ) ? i.S15 = Fp.F32( v[30] ) : i.S15;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[14] : typeof( S ) == typeof( Fetched ) ? i.V14 = v[14] : i.V14;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S15 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 15, Fp.Bits( value ), 0 );
+			v[14] = value;
+		i.V14 = value;
 	}
 }
 
-public struct HolderS16<S> : IIndex where S : struct
+public struct HolderV15<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[32] ) : typeof( S ) == typeof( Fetched ) ? i.S16 = Fp.F32( v[32] ) : i.S16;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[15] : typeof( S ) == typeof( Fetched ) ? i.V15 = v[15] : i.V15;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S16 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 16, Fp.Bits( value ), 0 );
+			v[15] = value;
+		i.V15 = value;
 	}
 }
 
-public struct HolderS17<S> : IIndex where S : struct
+public struct HolderV16<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[34] ) : typeof( S ) == typeof( Fetched ) ? i.S17 = Fp.F32( v[34] ) : i.S17;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[16] : typeof( S ) == typeof( Fetched ) ? i.V16 = v[16] : i.V16;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S17 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 17, Fp.Bits( value ), 0 );
+			v[16] = value;
+		i.V16 = value;
 	}
 }
 
-public struct HolderS18<S> : IIndex where S : struct
+public struct HolderV17<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[36] ) : typeof( S ) == typeof( Fetched ) ? i.S18 = Fp.F32( v[36] ) : i.S18;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[17] : typeof( S ) == typeof( Fetched ) ? i.V17 = v[17] : i.V17;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S18 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 18, Fp.Bits( value ), 0 );
+			v[17] = value;
+		i.V17 = value;
 	}
 }
 
-public struct HolderS19<S> : IIndex where S : struct
+public struct HolderV18<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[38] ) : typeof( S ) == typeof( Fetched ) ? i.S19 = Fp.F32( v[38] ) : i.S19;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[18] : typeof( S ) == typeof( Fetched ) ? i.V18 = v[18] : i.V18;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S19 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 19, Fp.Bits( value ), 0 );
+			v[18] = value;
+		i.V18 = value;
 	}
 }
 
-public struct HolderS20<S> : IIndex where S : struct
+public struct HolderV19<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[40] ) : typeof( S ) == typeof( Fetched ) ? i.S20 = Fp.F32( v[40] ) : i.S20;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[19] : typeof( S ) == typeof( Fetched ) ? i.V19 = v[19] : i.V19;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S20 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 20, Fp.Bits( value ), 0 );
+			v[19] = value;
+		i.V19 = value;
 	}
 }
 
-public struct HolderS21<S> : IIndex where S : struct
+public struct HolderV20<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[42] ) : typeof( S ) == typeof( Fetched ) ? i.S21 = Fp.F32( v[42] ) : i.S21;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[20] : typeof( S ) == typeof( Fetched ) ? i.V20 = v[20] : i.V20;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S21 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 21, Fp.Bits( value ), 0 );
+			v[20] = value;
+		i.V20 = value;
 	}
 }
 
-public struct HolderS22<S> : IIndex where S : struct
+public struct HolderV21<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[44] ) : typeof( S ) == typeof( Fetched ) ? i.S22 = Fp.F32( v[44] ) : i.S22;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[21] : typeof( S ) == typeof( Fetched ) ? i.V21 = v[21] : i.V21;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S22 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 22, Fp.Bits( value ), 0 );
+			v[21] = value;
+		i.V21 = value;
 	}
 }
 
-public struct HolderS23<S> : IIndex where S : struct
+public struct HolderV22<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[46] ) : typeof( S ) == typeof( Fetched ) ? i.S23 = Fp.F32( v[46] ) : i.S23;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[22] : typeof( S ) == typeof( Fetched ) ? i.V22 = v[22] : i.V22;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S23 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 23, Fp.Bits( value ), 0 );
+			v[22] = value;
+		i.V22 = value;
 	}
 }
 
-public struct HolderS24<S> : IIndex where S : struct
+public struct HolderV23<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[48] ) : typeof( S ) == typeof( Fetched ) ? i.S24 = Fp.F32( v[48] ) : i.S24;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[23] : typeof( S ) == typeof( Fetched ) ? i.V23 = v[23] : i.V23;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S24 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 24, Fp.Bits( value ), 0 );
+			v[23] = value;
+		i.V23 = value;
 	}
 }
 
-public struct HolderS25<S> : IIndex where S : struct
+public struct HolderV24<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[50] ) : typeof( S ) == typeof( Fetched ) ? i.S25 = Fp.F32( v[50] ) : i.S25;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[24] : typeof( S ) == typeof( Fetched ) ? i.V24 = v[24] : i.V24;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S25 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 25, Fp.Bits( value ), 0 );
+			v[24] = value;
+		i.V24 = value;
 	}
 }
 
-public struct HolderS26<S> : IIndex where S : struct
+public struct HolderV25<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[52] ) : typeof( S ) == typeof( Fetched ) ? i.S26 = Fp.F32( v[52] ) : i.S26;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[25] : typeof( S ) == typeof( Fetched ) ? i.V25 = v[25] : i.V25;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S26 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 26, Fp.Bits( value ), 0 );
+			v[25] = value;
+		i.V25 = value;
 	}
 }
 
-public struct HolderS27<S> : IIndex where S : struct
+public struct HolderV26<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[54] ) : typeof( S ) == typeof( Fetched ) ? i.S27 = Fp.F32( v[54] ) : i.S27;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[26] : typeof( S ) == typeof( Fetched ) ? i.V26 = v[26] : i.V26;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S27 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 27, Fp.Bits( value ), 0 );
+			v[26] = value;
+		i.V26 = value;
 	}
 }
 
-public struct HolderS28<S> : IIndex where S : struct
+public struct HolderV27<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[56] ) : typeof( S ) == typeof( Fetched ) ? i.S28 = Fp.F32( v[56] ) : i.S28;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[27] : typeof( S ) == typeof( Fetched ) ? i.V27 = v[27] : i.V27;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S28 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 28, Fp.Bits( value ), 0 );
+			v[27] = value;
+		i.V27 = value;
 	}
 }
 
-public struct HolderS29<S> : IIndex where S : struct
+public struct HolderV28<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[58] ) : typeof( S ) == typeof( Fetched ) ? i.S29 = Fp.F32( v[58] ) : i.S29;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[28] : typeof( S ) == typeof( Fetched ) ? i.V28 = v[28] : i.V28;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S29 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 29, Fp.Bits( value ), 0 );
+			v[28] = value;
+		i.V28 = value;
 	}
 }
 
-public struct HolderS30<S> : IIndex where S : struct
+public struct HolderV29<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[60] ) : typeof( S ) == typeof( Fetched ) ? i.S30 = Fp.F32( v[60] ) : i.S30;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[29] : typeof( S ) == typeof( Fetched ) ? i.V29 = v[29] : i.V29;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S30 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 30, Fp.Bits( value ), 0 );
+			v[29] = value;
+		i.V29 = value;
 	}
 }
 
-public struct HolderS31<S> : IIndex where S : struct
+public struct HolderV30<S> : IIndex where S : struct
 {
-	public static bool IsHeld { [MethodImpl( AggressiveInlining )] get => true; }
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static ulong Bits<L>( ulong[] v, ref Frame i ) where L : struct, ILane => Fp.Bits( Single( v, ref i ) );
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetBits( ulong[] v, ref Frame i, ulong value ) => SetSingle( v, ref i, Fp.F32( value ) );
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
 
 	[MethodImpl( AggressiveInlining )]
-	public static float Single( ulong[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? Fp.F32( v[62] ) : typeof( S ) == typeof( Fetched ) ? i.S31 = Fp.F32( v[62] ) : i.S31;
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
 
 	[MethodImpl( AggressiveInlining )]
-	public static void SetSingle( ulong[] v, ref Frame i, float value )
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[30] : typeof( S ) == typeof( Fetched ) ? i.V30 = v[30] : i.V30;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
 	{
-		i.S31 = value;
 		if ( typeof( S ) != typeof( Held ) )
-			Vector.Set( v, 31, Fp.Bits( value ), 0 );
+			v[30] = value;
+		i.V30 = value;
+	}
+}
+
+public struct HolderV31<S> : IIndex where S : struct
+{
+	[MethodImpl( AggressiveInlining )]
+	public static ulong Bits<L>( Float4[] v, ref Frame i ) where L : struct, ILane => Vector.Bits<L>( Whole( v, ref i ) );
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetBits( Float4[] v, ref Frame i, ulong value ) => SetWhole( v, ref i, Vector.Of( value ) );
+
+	[MethodImpl( AggressiveInlining )]
+	public static float Single( Float4[] v, ref Frame i ) => Whole( v, ref i ).X;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetSingle( Float4[] v, ref Frame i, float value ) => SetWhole( v, ref i, Float4.CreateScalar( value ) );
+
+	[MethodImpl( AggressiveInlining )]
+	public static Float4 Whole( Float4[] v, ref Frame i ) => typeof( S ) == typeof( Written ) ? v[31] : typeof( S ) == typeof( Fetched ) ? i.V31 = v[31] : i.V31;
+
+	[MethodImpl( AggressiveInlining )]
+	public static void SetWhole( Float4[] v, ref Frame i, Float4 value )
+	{
+		if ( typeof( S ) != typeof( Held ) )
+			v[31] = value;
+		i.V31 = value;
 	}
 }

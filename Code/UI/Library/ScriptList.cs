@@ -14,15 +14,15 @@ public sealed class ScriptList : IToggleList
 	private readonly string _activePath;
 	private readonly List<ScriptItem> _scripts = [];
 
-	public static bool HasAny => FindTypes().Any() || FileSystem.Data.FindFile( Folder, Pattern ).Any();
+	public static bool HasAny => FindTypes().Any() || PlayerData.Files.FindFile( Folder, Pattern ).Any();
 
-	public IReadOnlyList<ToggleItem> Items => _scripts;
+	public IReadOnlyList<ToggleCategory> Categories => _scripts.Count == 0 ? [] : [new ToggleCategory( null, [.. _scripts] )];
 
 	private ScriptList( GameEntry game )
 	{
 		_activePath = $"{Folder}/{game.SystemId}/{game.NoIntroName}.txt";
-		string[] active = FileSystem.Data.FileExists( _activePath ) ? FileSystem.Data.ReadAllText( _activePath ).Split( '\n' ) : [];
-		foreach ( string file in FileSystem.Data.FindFile( Folder, Pattern ) )
+		string[] active = PlayerData.Files.FileExists( _activePath ) ? PlayerData.Files.ReadAllText( _activePath ).Split( '\n' ) : [];
+		foreach ( string file in PlayerData.Files.FindFile( Folder, Pattern ) )
 		{
 			if ( !TryLoad( file ) )
 				_scripts.Add( new ScriptItem( file ) { Problem = "#scripts.broken" } );
@@ -42,8 +42,8 @@ public sealed class ScriptList : IToggleList
 
 	public void Apply( EmulatorComponent emulator )
 	{
-		FileSystem.Data.CreateDirectory( System.IO.Path.GetDirectoryName( _activePath ) );
-		FileSystem.Data.WriteAllText( _activePath, string.Join( '\n', _scripts.Where( script => script.IsOn ).Select( script => script.Type.ClassName ) ) );
+		PlayerData.Files.CreateDirectory( System.IO.Path.GetDirectoryName( _activePath ) );
+		PlayerData.Files.WriteAllText( _activePath, string.Join( '\n', _scripts.Where( script => script.IsOn ).Select( script => script.Type.ClassName ) ) );
 		Start( emulator );
 	}
 
@@ -61,7 +61,7 @@ public sealed class ScriptList : IToggleList
 	private static bool TryLoad( string file )
 	{
 		string path = $"{Folder}/{System.IO.Path.GetFileNameWithoutExtension( file )}{HostOnly}";
-		var problems = Game.Scripting.LoadFile( path, FileSystem.Data.ReadAllText( $"{Folder}/{file}" ) ).Diagnostics.Where( problem => problem.FilePath == path ).ToArray();
+		var problems = Game.Scripting.LoadFile( path, PlayerData.Files.ReadAllText( $"{Folder}/{file}" ) ).Diagnostics.Where( problem => problem.FilePath == path ).ToArray();
 		foreach ( var problem in problems )
 			Log.Warning( $"[Emulotl] {problem}" );
 		return problems.Length == 0;

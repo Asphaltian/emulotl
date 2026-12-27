@@ -32,46 +32,14 @@ public sealed class InputService( SwitchConsole console ) : Service
 			case 109:
 				console.Input.ActivatePads();
 				return 0;
-			case 32:
-			case >= 40 and <= 67:
-			case 69:
-			case 70:
-			case 72:
-			case 73:
-			case 75:
-			case 76:
-			case 78:
-			case 79:
-			case 81:
-			case 87:
-			case 88:
-			case 91:
-			case 92:
-			case 102:
-			case 104:
-			case 107:
-			case >= 122 and <= 127:
-			case 130:
-			case 131:
-			case 132:
-			case 134:
-			case 135:
-			case 136:
-			case 207:
-			case 209:
-			case 210:
-			case >= 300 and <= 308:
-			case 310:
-			case 401:
-			case 522:
-			case 523:
-			case 525:
-			case 527:
-			case 1002:
-			case 1004:
+			case 32 or (>= 40 and <= 67) or 69 or 70 or 72 or 73 or 75 or 76 or 78 or 79 or 81 or 87 or 88 or 91 or 92:
+			case 102 or 104 or 107 or (>= 122 and <= 127) or (>= 130 and <= 132) or (>= 134 and <= 136):
+			case 207 or 209 or 210 or (>= 300 and <= 308) or 310 or 401 or 522 or 523 or 525 or 527 or 1002 or 1004:
 				return 0;
-			case 68:
+			case 68 or 82 or 211 or 403:
 				return Reply( call, true );
+			case 83 or 400 or 402 or 1003:
+				return Reply( call, false );
 			case 71:
 				call.Write( 0.03f );
 				call.Write( 0.4f );
@@ -83,14 +51,6 @@ public sealed class InputService( SwitchConsole console ) : Service
 				return 0;
 			case 80:
 				return Reply( call, 1u );
-			case 82:
-				return Reply( call, true );
-			case 83:
-			case 211:
-			case 400:
-			case 402:
-			case 1003:
-				return Reply( call, call.Command == 211 );
 			case 84:
 				_isMotionUnaltered = call.ReadBool();
 				return 0;
@@ -150,8 +110,6 @@ public sealed class InputService( SwitchConsole console ) : Service
 			case 309:
 				call.Write( 1f );
 				return 0;
-			case 403:
-				return Reply( call, true );
 			case 404:
 				call.Write( true );
 				call.Write( true );

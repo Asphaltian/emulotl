@@ -16,24 +16,26 @@
 			{
 				case ScreenTab:
 					<ListRow IsToggle=@true
-						Label="#settings.classicfeel"
-						Detail="#settings.classicfeel.detail"
-						On=@GamePreferences.ReproduceClassicFeel
-						Focused=@IsFocused( ClassicFeelRow )
-						Hovered=@(() => Hover( ClassicFeelRow ))
-						Clicked=@(() => ActivateRow( ClassicFeelRow )) />
-					<ListRow IsToggle=@true
 						Label="#settings.smallscreen"
 						Detail="#settings.smallscreen.detail"
 						On=@GamePreferences.DisplayWithSmallScreen
 						Focused=@IsFocused( SmallScreenRow )
 						Hovered=@(() => Hover( SmallScreenRow ))
 						Clicked=@(() => ActivateRow( SmallScreenRow )) />
+					<ListRow IsToggle=@true
+						Label="#settings.classicfeel"
+						Detail="#settings.classicfeel.detail"
+						On=@GamePreferences.ReproduceClassicFeel
+						Focused=@IsFocused( ClassicFeelRow )
+						Hovered=@(() => Hover( ClassicFeelRow ))
+						Clicked=@(() => ActivateRow( ClassicFeelRow )) />
+					<div class="list-heading">Nintendo DS</div>
 					<ListRow Label="#settings.layout"
 						Value=@LayoutLabels[(int)GamePreferences.ScreenLayout]
 						Focused=@IsFocused( LayoutRow )
 						Hovered=@(() => Hover( LayoutRow ))
 						Clicked=@(() => ActivateRow( LayoutRow )) />
+					<div class="list-heading">Nintendo Switch</div>
 					<ListRow Label="#settings.mode"
 						Value=@ModeLabels[ModeIndex]
 						Focused=@IsFocused( ModeRow )
@@ -61,6 +63,10 @@
 						Focused=@IsFocused( VibrationRow )
 						Hovered=@(() => Hover( VibrationRow ))
 						Clicked=@(() => ActivateRow( VibrationRow )) />
+					<ListRow Label="#pause.controls"
+						Focused=@IsFocused( ControlsRow )
+						Hovered=@(() => Hover( ControlsRow ))
+						Clicked=@(() => ActivateRow( ControlsRow )) />
 					break;
 				case SupportTab:
 					<ListRow Label="Discord"
@@ -88,13 +94,14 @@
 	private const int ControllersTab = 2;
 	private const int SupportTab = 3;
 
-	private const int ClassicFeelRow = 0;
-	private const int SmallScreenRow = 1;
+	private const int SmallScreenRow = 0;
+	private const int ClassicFeelRow = 1;
 	private const int LayoutRow = 2;
 	private const int ModeRow = 3;
 	private const int GameVolumeRow = 0;
 	private const int MenuVolumeRow = 1;
 	private const int VibrationRow = 0;
+	private const int ControlsRow = 1;
 	private const int DiscordRow = 0;
 	private const int GitHubRow = 1;
 
@@ -109,12 +116,7 @@
 
 	protected override int TabCount => TabLabels.Length;
 
-	protected override int RowCount => Tab switch
-	{
-		ScreenTab => 4,
-		ControllersTab => 1,
-		_ => 2
-	};
+	protected override int RowCount => Tab == ScreenTab ? 4 : 2;
 
 	private static int ModeIndex => GamePreferences.PlayHandheld ? 1 : 0;
 
@@ -153,6 +155,10 @@
 			case (ControllersTab, VibrationRow):
 				GamePreferences.Vibration = !GamePreferences.Vibration;
 				PlayToggle( GamePreferences.Vibration );
+				break;
+			case (ControllersTab, ControlsRow):
+				Sound.Play( UiSound.Press );
+				ButtonMapping.Open();
 				break;
 			case (SupportTab, DiscordRow):
 				OpenLink( DiscordAddress );

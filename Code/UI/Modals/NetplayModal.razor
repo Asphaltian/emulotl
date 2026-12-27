@@ -45,7 +45,17 @@
 			}
 			else if ( _loading || _lobbies.Count == 0 )
 			{
-				<div class="netplay-status">@(_loading ? "#netplay.loading" : _searchFailed ? "#netplay.failed" : "#netplay.empty")</div>
+				<div class="netplay-status">
+					@if ( _loading )
+					{
+						<WaitSpinner class="netplay-spinner" />
+					}
+					<div class="netplay-message">@(_loading ? "#netplay.loading" : _searchFailed ? "#netplay.failed" : "#netplay.empty")</div>
+					@if ( !_loading && !_searchFailed )
+					{
+						<div class="netplay-advice">#netplay.empty.detail</div>
+					}
+				</div>
 			}
 			else
 			{

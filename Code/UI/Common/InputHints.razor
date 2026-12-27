@@ -1,20 +1,25 @@
+@using Sandbox.UI
+
 @namespace Emulotl
 
 @inherits PanelComponent
 
 <root class="@RootClass">
-	@if ( ShowDetails )
-	{
-		<ControllerHint Action="UI_Details" Label="#prompt.details" />
-	}
-	@if ( ShowBack )
-	{
-		<ControllerHint Action="UI_Back" Label="#prompt.back" />
-	}
-	@if ( ShowAccept )
-	{
-		<ControllerHint Action="UI_Accept" Label=@AcceptLabel />
-	}
+	<SvgPanel Src=@(Input.UsingController ? "/ui/device-controller.svg" : "/ui/device-keyboard.svg") class="hint-device" />
+	<div class="hint-row">
+		@if ( Hints.Options != null )
+		{
+			<ControllerHint Action="UI_Details" Label=@Hints.Options />
+		}
+		@if ( Hints.Back != null )
+		{
+			<ControllerHint Action="UI_Back" Label=@Hints.Back />
+		}
+		@if ( Hints.Accept != null )
+		{
+			<ControllerHint Action="UI_Accept" Label=@Hints.Accept />
+		}
+	</div>
 </root>
 
 @code
@@ -22,15 +27,12 @@
 	private static HomeScreen Home => HomeScreen.Current;
 	private static bool DetailsOpen => DetailsModal.Current?.IsVisible == true;
 	private static bool ModalOpen => DetailsOpen || HomeScreen.ModalOpen;
-	private static bool AllSoftwareOpen => Home?.AllSoftwareOpen == true;
-	private static bool OnPage => HomeScreen.PageOpen || (AllSoftwareOpen && !ModalOpen);
+	private static bool OnPage => HomeScreen.PageOpen || Home?.AllSoftwareOpen == true && !ModalOpen && !Home.IsAsking;
 
-	private bool IsVisible => Home.IsValid() && !FocusInput.OverlayOpen;
-	private bool ShowDetails => !ModalOpen && Home?.CanOpenDetails == true;
-	private bool ShowBack => ModalOpen || AllSoftwareOpen;
-	private bool ShowAccept => !DetailsOpen;
-	private string AcceptLabel => !ModalOpen && Home?.CanOpenDetails == true ? "#prompt.start" : "#prompt.ok";
+	private static HintSet Hints => ModalOpen ? new( null, "#prompt.back", DetailsOpen ? null : "#prompt.ok" ) : Home?.Hints ?? default;
+
+	private bool IsVisible => Home.IsValid() && !FocusInput.OverlayOpen && KeyboardScreen.Current?.IsAsking != true;
 	private string RootClass => (IsVisible ? "visible" : "") + (OnPage ? " on-page" : "");
 
-	protected override int BuildHash() => HashCode.Combine( RootClass, ShowDetails, ShowBack, ShowAccept, AcceptLabel );
+	protected override int BuildHash() => HashCode.Combine( RootClass, Hints, Input.UsingController );
 }

@@ -10,7 +10,7 @@
 	<div class="profile-avatar" style="background-image: url( avatar:@Connection.Local.SteamId )" />
 	<HomeClock />
 
-	<HomeCarousel Items=@_carouselItems
+	<HomeCarousel Games=@_homeGames
 		Title=@HomeGame?.DisplayTitle
 		SelectedIndex=@_selectedIndex
 		NavFocused=@_navFocused
@@ -27,41 +27,12 @@
 
 	@if ( _allSoftwareOpen )
 	{
-		<div class="@(ModalOpen ? "all-software-screen selection-blocked" : "all-software-screen")">
-			<div class="page-title">#allsoftware.title</div>
-			<div class="page-rule top" />
-			<div class="page-rule bottom" />
-
-			<div class="all-software-scroll" @ref=AllSoftwareScroll>
-				<div class="all-software-grid" style="@AllSoftwareGridStyle">
-					@foreach ( var item in AllSoftwareVisibleItems )
-					{
-						int index = item.Index;
-						<AllSoftwareCard @key=@item.Game.Path
-							Game=@item.Game
-							Selected=@(_allSoftwareSelection == index)
-							Launching=@(_launching && _allSoftwareSelection == index)
-							PositionStyle=@AllSoftwareGridItemStyle( item.Row, item.Column )
-							CardLeft=@(item.Column * (AllSoftwareCardWidth + AllSoftwareColumnGap))
-							CardWidth=@AllSoftwareCardWidth
-							GridWidth=@AllSoftwareGridWidth
-							ShowTitleOnTop=@ShouldShowAllSoftwareTitleOnTop( index )
-							OnActivate=@(() => ActivateAllSoftwareItemWithMouse( index )) />
-					}
-
-					<div class="all-add-row" style="@AllSoftwareAddRowStyle">
-						<PageButton Label="#addgames.card.label" Focused=@IsAllSoftwareAddSelected Hovered=@UseMouseInAllSoftware Clicked=@OpenAddGames />
-					</div>
-				</div>
-			</div>
-
-			@if ( AllSoftwareShowsScrollbar )
-			{
-				<div class="all-scrollbar" @ref=AllSoftwareScrollbar onmousedown=@OnAllSoftwareScrollbarMouseDown>
-					<div class="all-scrollbar-thumb" @ref=AllSoftwareScrollbarThumb style="@AllSoftwareScrollbarThumbStyle" />
-				</div>
-			}
-		</div>
+		<AllSoftwarePage @ref=AllSoftware
+			Games=@_allGames
+			Launching=@_launching
+			Blocked=@ModalOpen
+			OnLaunch=@Launch
+			OnClose=@CloseAllSoftware />
 	}
 </root>
 
@@ -89,22 +60,24 @@
 	public static bool ModalOpen =>
 		SettingsModal.Current?.IsVisible == true
 		|| DetailsModal.Current?.IsVisible == true
-		|| AddGamesModal.Current?.IsVisible == true
+		|| AddSoftwareModal.Current?.IsVisible == true
+		|| KeyboardScreen.Current?.IsAsking == true
 		|| NetplayModal.Current?.IsVisible == true;
 
 	public static bool PageOpen =>
+		AddSoftwareModal.Current?.IsVisible == true ||
 		(SettingsModal.Current?.IsVisible == true && !SettingsModal.Current.ChoosingOption)
 		|| (NetplayModal.Current?.IsVisible == true && !NetplayModal.Current.ChoosingOption);
+
+	private AllSoftwarePage AllSoftware { get; set; }
 
 	private readonly FocusInput _input = new();
 	private List<GameEntry> _allGames = [];
 	private List<GameEntry> _homeGames = [];
-	private List<HomeCarouselEntry> _carouselItems = [];
 	private HashSet<string> _knownPaths = [];
 	private HashSet<string> _lockedPaths = [];
 	private RealTimeUntil _nextLibraryPoll;
 	private int _selectedIndex;
-	private int _allSoftwareSelection;
 	private int _navSelection = NavControls;
 	private int _pressedButton = -1;
 	private bool _navFocused;
@@ -113,22 +86,25 @@
 	private bool _wasBlocked;
 
 	public bool AllSoftwareOpen => _allSoftwareOpen;
-	public bool CanOpenDetails => !_navFocused && SelectedGame != null;
+	public bool IsAsking => AllSoftware?.IsAsking == true;
 
+	public HintSet Hints
+	{
+		get
+		{
+			if ( _allSoftwareOpen )
+				return AllSoftware?.Hints ?? default;
+
+			return CanOpenDetails ? new( "#prompt.details", null, "#prompt.start" ) : new( null, null, "#prompt.ok" );
+		}
+	}
+
+	private bool CanOpenDetails => !_navFocused && SelectedGame != null;
 	private bool IsBusy => _pressedButton >= 0 || _launching;
 	private int ViewMoreIndex => _homeGames.Count;
 	private GameEntry HomeGame => _selectedIndex < _homeGames.Count ? _homeGames[_selectedIndex] : null;
 
-	private GameEntry SelectedGame
-	{
-		get
-		{
-			if ( !_allSoftwareOpen )
-				return HomeGame;
-
-			return _allSoftwareSelection >= 0 && _allSoftwareSelection < _allGames.Count ? _allGames[_allSoftwareSelection] : null;
-		}
-	}
+	private GameEntry SelectedGame => _allSoftwareOpen ? AllSoftware?.SelectedGame : HomeGame;
 
 	protected override void OnEnabled()
 	{
@@ -154,23 +130,15 @@
 		_allGames = GameEntry.Discover();
 		_homeGames = [.. _allGames
 			.OrderByDescending( game => GamePlayHistory.LastPlayedAt( game.Path ) )
-			.ThenBy( game => game.DisplayTitle, StringComparer.OrdinalIgnoreCase )
+			.ThenBy( game => game.CatalogTitle, StringComparer.OrdinalIgnoreCase )
 			.Take( HomeGameLimit )];
 
 		_selectedIndex = Math.Max( 0, _homeGames.FindIndex( game => game.Path == selectedPath ) );
-		_allSoftwareSelection = _allSoftwareSelection.Clamp( -1, AllSoftwareAddIndex );
-		RebuildCarousel();
-	}
-
-	private void RebuildCarousel()
-	{
-		_carouselItems = new List<HomeCarouselEntry>( _homeGames.Count + 1 );
-		for ( int i = 0; i <= _homeGames.Count; i++ )
-			_carouselItems.Add( new HomeCarouselEntry( i < _homeGames.Count ? _homeGames[i] : null, i, i - _selectedIndex ) );
 	}
 
 	protected override void OnUpdate()
 	{
+		ButtonMapping.OpenOnRelease();
 		if ( _nextLibraryPoll )
 		{
 			_nextLibraryPoll = LibraryPollInterval;
@@ -184,53 +152,52 @@
 		if ( blocked || wasBlocked )
 			return;
 
-		UpdateAllSoftwareScrollState();
+		MenuInput input = MenuInput.Read( _input );
+		if ( input.Options && Hints.Options != null )
+			Input.EscapePressed = false;
 
-		var nav = _input.Tick();
+		if ( _allSoftwareOpen )
+			UpdateAllSoftware( input );
+		else
+			UpdateHome( input );
+	}
+
+	private void UpdateAllSoftware( MenuInput input )
+	{
+		if ( Input.EscapePressed && !Input.UsingController )
+		{
+			Input.EscapePressed = false;
+			input = input with { Back = true };
+		}
+
+		if ( input.Options && SelectedGame is { } game )
+			DetailsModal.Current?.Open( game );
+		else
+			AllSoftware?.Update( input );
+	}
+
+	private void UpdateHome( MenuInput input )
+	{
 		if ( !FocusInput.UseGamepad )
 			_navFocused = false;
 
-		if ( nav.Up ) NavigateVertical( -1 );
-		if ( nav.Down ) NavigateVertical( 1 );
-		if ( nav.Left ) NavigateHorizontal( -1 );
-		if ( nav.Right ) NavigateHorizontal( 1 );
+		if ( input.Nav.Up ) SetNavFocused( false );
+		if ( input.Nav.Down ) SetNavFocused( true );
+		if ( input.Nav.Left ) NavigateHorizontal( -1 );
+		if ( input.Nav.Right ) NavigateHorizontal( 1 );
 
-		if ( Input.Pressed( "UI_Accept" ) || Input.Pressed( "UI_Start" ) )
-		{
-			FocusInput.SetGamepad();
-			if ( _allSoftwareOpen ) ActivateAllSoftwareItem( _allSoftwareSelection );
-			else if ( _navFocused ) PressButton( _navSelection );
-			else ActivateSelectedCarouselItem();
-		}
-		else if ( Input.Pressed( "UI_Back" ) )
-		{
-			FocusInput.SetGamepad();
-			if ( _allSoftwareOpen ) CloseAllSoftware();
-			else if ( _navFocused ) SetNavFocused( false );
-		}
-		else if ( Input.Pressed( "UI_Details" ) && CanOpenDetails )
-		{
-			FocusInput.SetGamepad();
+		if ( input.Accept && _navFocused )
+			PressButton( _navSelection );
+		else if ( input.Accept )
+			ActivateSelectedCarouselItem();
+		else if ( input.Back && _navFocused )
+			SetNavFocused( false );
+		else if ( input.Options && CanOpenDetails )
 			DetailsModal.Current?.Open( SelectedGame );
-		}
-	}
-
-	private void NavigateVertical( int direction )
-	{
-		if ( _allSoftwareOpen )
-			NavigateAllSoftwareVertical( direction );
-		else
-			SetNavFocused( direction > 0 );
 	}
 
 	private void NavigateHorizontal( int direction )
 	{
-		if ( _allSoftwareOpen )
-		{
-			NavigateAllSoftwareHorizontal( direction );
-			return;
-		}
-
 		if ( !_navFocused )
 		{
 			SelectCarouselItem( _selectedIndex + direction );
@@ -262,7 +229,6 @@
 
 		_selectedIndex = next;
 		_navFocused = false;
-		RebuildCarousel();
 		Sound.Play( UiSound.Move );
 	}
 
@@ -280,8 +246,10 @@
 		if ( _selectedIndex == ViewMoreIndex )
 			PressButton( ButtonViewMore );
 		else
-			_ = LaunchAsync( SelectedGame );
+			Launch( SelectedGame );
 	}
+
+	private void Launch( GameEntry game ) => _ = LaunchAsync( game );
 
 	private async Task LaunchAsync( GameEntry game )
 	{
@@ -326,21 +294,25 @@
 				NetplayModal.Current?.Show();
 				break;
 			case NavControls:
-				Game.Overlay.ShowBinds();
+				ButtonMapping.Open();
 				break;
 			case NavSettings:
 				SettingsModal.Current?.Show();
 				break;
 			case ButtonViewMore:
-				OpenAllSoftware();
+				_allSoftwareOpen = true;
 				break;
 		}
 	}
 
-	private void OpenAddGames() => AddGamesModal.Current?.Show();
+	private void CloseAllSoftware()
+	{
+		Sound.Play( UiSound.Back );
+		_allSoftwareOpen = false;
+		AllSoftware = null;
+	}
 
 	protected override int BuildHash() => HashCode.Combine(
-		HashCode.Combine( _selectedIndex, _navFocused, _navSelection, _pressedButton, _launching, _carouselItems, FocusInput.UseGamepad ),
-		HashCode.Combine( _allSoftwareOpen, _allSoftwareSelection, _allSoftwareTitleDirection, (int)AllSoftwareScrollY, _allGames ),
-		ModalOpen );
+		HashCode.Combine( _selectedIndex, _navFocused, _navSelection, _pressedButton, _launching, _homeGames, FocusInput.UseGamepad ),
+		HashCode.Combine( _allSoftwareOpen, _allGames, ModalOpen ) );
 }

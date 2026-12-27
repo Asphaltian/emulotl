@@ -9,7 +9,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 32px;
-	padding: 16px 24px;
+	padding: 16px 32px;
 	margin-top: -1px;
 	border-bottom: 1px solid $rule;
 	font-size: 32px;
@@ -65,7 +65,7 @@
 		text-overflow: ellipsis;
 	}
 
-	.list-row-check
+	.list-row-mark
 	{
 		width: 40px;
 		height: 40px;
@@ -74,68 +74,16 @@
 
 	.list-row-slider
 	{
-		position: relative;
-		width: 400px;
+		width: 432px;
 		height: 56px;
 		flex-shrink: 0;
-		align-items: center;
-	}
-
-	.list-row-track
-	{
-		width: 100%;
-		height: 8px;
-		border-radius: 4px;
-		background-color: #c5c9d0;
-	}
-
-	.list-row-fill
-	{
-		height: 100%;
-		border-radius: 4px;
-		background-color: $action;
-	}
-
-	.list-row-grip
-	{
-		position: absolute;
-		top: 12px;
-		width: 32px;
-		height: 32px;
-		margin-left: -16px;
-		border-radius: 16px;
-		background-color: #ffffff;
-		box-shadow: 0 1px 6px rgba( 0, 0, 0, 0.35 );
 	}
 
 	.list-row-switch
 	{
-		position: relative;
 		width: 72px;
 		height: 40px;
 		flex-shrink: 0;
-		border-radius: 20px;
-		background-color: #7d838c;
-		transition: background-color 0.15s ease-out;
-
-		&.on
-		{
-			background-color: $action;
-
-			.list-row-knob { left: 36px; }
-		}
-	}
-
-	.list-row-knob
-	{
-		position: absolute;
-		left: 4px;
-		top: 4px;
-		width: 32px;
-		height: 32px;
-		border-radius: 16px;
-		background-color: #ffffff;
-		transition: left 0.15s ease-out;
 	}
 }
 

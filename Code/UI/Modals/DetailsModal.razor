@@ -1,3 +1,4 @@
+@using System.Globalization
 @using System.Threading.Tasks
 @using Sandbox.UI
 
@@ -41,6 +42,7 @@
 	private const float TitleArtMaxHeight = 280f;
 	private const float RevealTimeoutSeconds = 0.25f;
 	private const float InfoTimeoutSeconds = 5f;
+	private const float SecondsPerHour = 3600f;
 
 	private readonly record struct InfoRow( string Label, string Value );
 
@@ -110,6 +112,7 @@
 	private void RebuildRows()
 	{
 		var rows = new List<InfoRow>();
+		Add( "#details.info.system", SystemRegistry.ById( _game.SystemId ).DisplayName );
 		Add( "#details.info.developer", _info?.Developer );
 		Add( "#details.info.publisher", _info?.Publisher );
 		Add( "#details.info.release_date", FormatReleaseDate() );
@@ -118,6 +121,8 @@
 		Add( "#details.info.esrb", _info?.EsrbRating );
 		Add( "#details.info.players", FormatPlayers() );
 		Add( "#details.info.region", string.IsNullOrEmpty( _game.Region ) ? _info?.Region : _game.Region );
+		Add( "#details.info.last_played", FormatLastPlayed() );
+		Add( "#details.info.play_time", FormatPlayTime() );
 		Add( "#details.info.serial", string.IsNullOrEmpty( _game.GameCode ) ? _info?.Serial : _game.GameCode );
 		Add( "#details.info.crc32", _hashes?.Crc );
 		Add( "#details.info.sha1", _hashes?.Sha1 );
@@ -154,6 +159,26 @@
 			return _info?.ReleaseYear;
 
 		return $"{_info.ReleaseYear}-{_info.ReleaseMonth.PadLeft( 2, '0' )}";
+	}
+
+	private string FormatLastPlayed()
+	{
+		long time = GamePlayHistory.LastPlayedAt( _game.Path );
+		return time == 0 ? null : DateTimeOffset.FromUnixTimeMilliseconds( time ).LocalDateTime.ToString( "d", CultureInfo.GetCultureInfo( Game.Language.SelectedCode ) );
+	}
+
+	private string FormatPlayTime()
+	{
+		if ( !GamePlayHistory.HasPlayed( _game.Path ) )
+			return null;
+
+		int hours = (int)(GamePlayHistory.PlaySeconds( _game.Path ) / SecondsPerHour);
+		return hours switch
+		{
+			0 => Game.Language.GetPhrase( "details.playtime.short" ),
+			1 => Game.Language.GetPhrase( "details.playtime.one" ),
+			_ => Game.Language.GetPhrase( "details.playtime.many", new() { { "hours", hours } } )
+		};
 	}
 
 	private string FormatPlayers()

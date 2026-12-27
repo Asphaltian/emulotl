@@ -8,10 +8,10 @@ public sealed class ArmThread
 	public const int SP = 31;
 	public const int ZR = 32;
 	public const int RegisterCount = 33;
-	public const int VectorWords = 64;
+	public const int VectorCount = 32;
 
 	public readonly ulong[] X = new ulong[RegisterCount];
-	public readonly ulong[] V = new ulong[VectorWords];
+	public readonly Float4[] V = new Float4[VectorCount];
 	public readonly GuestMemory Memory;
 
 	public bool N;
@@ -44,6 +44,7 @@ public sealed class ArmThread
 	public Region Interrupted;
 
 	private volatile int _order = 1;
+	private volatile int _none = 0;
 
 	public ArmThread( GuestMemory memory )
 	{
@@ -54,6 +55,9 @@ public sealed class ArmThread
 
 	[MethodImpl( MethodImplOptions.AggressiveInlining )]
 	public void Acquire() => _ = _order;
+
+	[MethodImpl( MethodImplOptions.AggressiveInlining )]
+	public ulong KeepBits( ulong value ) => value ^ (uint)_none;
 
 	public uint Nzcv
 	{

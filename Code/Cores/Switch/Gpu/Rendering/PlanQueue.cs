@@ -38,6 +38,15 @@ public sealed class PlanQueue
 	public long PlayedFrame { get => Interlocked.Read( ref _playedFrame ); set => Interlocked.Exchange( ref _playedFrame, value ); }
 	public ConcurrentQueue<ProgramBatch> NewBatches { get; } = new();
 
+	public int FinishedFrames
+	{
+		get
+		{
+			lock ( _lock )
+				return (int)(_frame - 1 - _taken);
+		}
+	}
+
 	public PlanQueue()
 	{
 		for ( int i = 0; i < PlanCount; i++ )

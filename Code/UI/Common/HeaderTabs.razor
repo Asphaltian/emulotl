@@ -1,0 +1,27 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	<ButtonGlyph Action="UI_L" />
+	@for ( int i = 0; i < Labels.Length; i++ )
+	{
+		int tab = i;
+		<div class="@(tab == Selected ? "header-tab selected" : "header-tab")" onclick=@(() => Clicked?.Invoke( tab ))>
+			@Labels[tab]
+			<div class="header-tab-line" />
+		</div>
+	}
+	<ButtonGlyph Action="UI_R" />
+</root>
+
+@code
+{
+	[Parameter] public string[] Labels { get; set; } = [];
+	[Parameter] public int Selected { get; set; }
+	[Parameter] public Action<int> Clicked { get; set; }
+
+	protected override int BuildHash() => HashCode.Combine( Labels, Selected );
+}

@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Emulotl.Nds;
 
 public sealed class JitCompiler
@@ -150,43 +148,31 @@ public sealed class JitCompiler
 		return (instr & 0x0C000000) == 0 && writesPC && (instr & 0x01800000) != 0x01000000;
 	}
 
-	private void Emit( string step, ulong a, ulong b )
+	private void Emit( Type step, ulong a, ulong b )
 	{
 		a |= (uint)_index;
 		if ( !Arm9 ) a |= JitSteps.Arm7;
 		_ops.Add( new JitOp( step, a, b ) );
 	}
 
-	public static Func<ARM, long, long> Load( JitOp[] ops )
+	public static JitRoutine Load( JitOp[] ops )
 	{
-		StringBuilder json = new();
-		json.Append( "{\"__version\":9,\"__guid\":\"" ).Append( Guid.NewGuid() );
-		json.Append( "\",\"__changeId\":1,\"Variables\":[],\"Nodes\":[{\"Id\":0,\"Type\":\"input\"},{\"Id\":1,\"Type\":\"output\"}" );
-		for ( int i = 0; i < ops.Length; i++ )
-			json.Append( ",{\"Id\":" ).Append( i + 2 ).Append( ",\"Type\":\"nds.jit." ).Append( ops[i].Step ).Append( "\"}" );
-
-		json.Append( "],\"Links\":[" );
-		for ( int i = 0; i < ops.Length; i++ )
-		{
-			AppendLink( json, i == 0 ? 0 : i + 1, i == 0 ? "arg2" : "_result", i + 2, "s" );
-			AppendLink( json, 0, "arg1", i + 2, "cpu" );
-			AppendValue( json, ops[i].A, i + 2, "a" );
-			AppendValue( json, ops[i].B, i + 2, "b" );
-		}
-
-		AppendLink( json, 0, "_signal", 1, "_signal" );
-		AppendLink( json, ops.Length + 1, "_result", 1, "_result" );
-		json.Length--;
-		json.Append( "]}" );
-		return Json.Deserialize<Func<ARM, long, long>>( json.ToString() );
+		List<Type> parts = ops.Select( op => TypeTree.Make( typeof( JitCode<,,> ), op.Step, MakeWord( op.A ), MakeWord( op.B ) ) ).ToList();
+		while ( parts.Count > 1 )
+			parts = parts.Chunk( 4 ).Select( MakeSequence ).ToList();
+		return TypeTree.Create<JitRoutine>( typeof( JitRoutine<> ), parts[0] );
 	}
 
-	private static void AppendLink( StringBuilder json, int src, string srcName, int dst, string dstName )
-		=> json.Append( "{\"SrcId\":" ).Append( src ).Append( ",\"SrcName\":\"" ).Append( srcName )
-			.Append( "\",\"DstId\":" ).Append( dst ).Append( ",\"DstName\":\"" ).Append( dstName ).Append( "\"}," );
+	private static Type MakeSequence( Type[] parts )
+		=> parts.Length == 1 ? parts[0] : TypeTree.Make( typeof( JitSequence<,,,> ), [.. parts, .. Enumerable.Repeat( typeof( JitNothing ), 4 - parts.Length )] );
 
-	private static void AppendValue( StringBuilder json, ulong value, int dst, string dstName )
-		=> json.Append( "{\"Value\":" ).Append( value ).Append( ",\"DstId\":" ).Append( dst ).Append( ",\"DstName\":\"" ).Append( dstName ).Append( "\"}," );
+	private static Type MakeWord( ulong value )
+	{
+		Type[] bytes = new Type[8];
+		for ( int i = 0; i < bytes.Length; i++ )
+			bytes[i] = Sizes.Get( (int)(value >> 56 - 8 * i & 0xFF) + 1 );
+		return TypeTree.Make( typeof( JitWord<,,,,,,,> ), bytes );
+	}
 
 	private ulong CyclesC()
 	{
@@ -204,9 +190,9 @@ public sealed class JitCompiler
 		return (ulong)(cycles + numI) << JitSteps.CyclesShift;
 	}
 
-	private void EmitInterpret() => Emit( "interpret", 0, 0 );
+	private void EmitInterpret() => Emit( typeof( JitSteps.Interpret ), 0, 0 );
 
-	private void EmitCall( uint instr ) => Emit( "call", CyclesC(), instr | ((ulong)PC << 32) );
+	private void EmitCall( uint instr ) => Emit( typeof( JitSteps.Call ), CyclesC(), instr | ((ulong)PC << 32) );
 
 	private void EmitBranch( uint target, bool thumb, ulong flags, ulong b )
 	{
@@ -243,7 +229,7 @@ public sealed class JitCompiler
 			_targets.Add( new JitLink { Addr = target, Thumb = thumb, CodeTiming = timing } );
 		}
 
-		Emit( "b", flags | ((ulong)cycles << JitSteps.CyclesShift) | ((ulong)next << JitSteps.TargetShift), b );
+		Emit( typeof( JitSteps.Branch ), flags | ((ulong)cycles << JitSteps.CyclesShift) | ((ulong)next << JitSteps.TargetShift), b );
 	}
 
 	private static ulong Rd( uint r ) => (ulong)r << JitSteps.RdShift;
@@ -278,13 +264,13 @@ public sealed class JitCompiler
 			}
 			else
 			{
-				Emit( "skip", CyclesC(), 0 );
+				Emit( typeof( JitSteps.Skip ), CyclesC(), 0 );
 			}
 			return;
 		}
 
 		if ( cond != 0xE )
-			Emit( "if", CyclesC(), ARM.ConditionTable[cond] );
+			Emit( typeof( JitSteps.If ), CyclesC(), ARM.ConditionTable[cond] );
 
 		switch ( (instr >> 25) & 7 )
 		{
@@ -325,7 +311,7 @@ public sealed class JitCompiler
 		if ( (instr & (1 << 17)) != 0 ) mask |= 0x0000FF00;
 		if ( (instr & (1 << 18)) != 0 ) mask |= 0x00FF0000;
 		if ( (instr & (1 << 19)) != 0 ) mask |= 0xFF000000;
-		Emit( "msr", operand | CyclesC(), mask | ((ulong)imm << 32) );
+		Emit( typeof( JitSteps.Msr ), operand | CyclesC(), mask | ((ulong)imm << 32) );
 	}
 
 	private void DecodeRegisterForms( uint instr )
@@ -352,7 +338,7 @@ public sealed class JitCompiler
 
 		if ( (instr & 0x0FF000D0) == 0x01200010 && rm != 15 )
 		{
-			Emit( "bx", Rm( rm ) | ((instr & 0x20) != 0 ? JitSteps.Link : 0), PC - 4 );
+			Emit( typeof( JitSteps.Bx ), Rm( rm ) | ((instr & 0x20) != 0 ? JitSteps.Link : 0), PC - 4 );
 			return;
 		}
 
@@ -362,7 +348,7 @@ public sealed class JitCompiler
 			bool count = (instr & 0x006000F0) == 0x00600010;
 			bool math = (instr & 0x90) == 0x80 || (instr & 0xF0) == 0x50;
 			if ( (instr & 0x002000F0) == 0x00200000 && rm != 15 ) DecodeStatusWrite( instr, JitSteps.Register | Rm( rm ), 0 );
-			else if ( rd != 15 && status && (instr & 0x00400000) == 0 ) Emit( "mrs", Rd( rd ) | CyclesC(), 0 );
+			else if ( rd != 15 && status && (instr & 0x00400000) == 0 ) Emit( typeof( JitSteps.Mrs ), Rd( rd ) | CyclesC(), 0 );
 			else if ( rd != 15 && (status || count || math && rn != 15) ) EmitCall( instr );
 			else EmitInterpret();
 			return;
@@ -412,13 +398,13 @@ public sealed class JitCompiler
 		if ( (instr & 0x01000000) != 0 ) a |= JitSteps.PreIndex;
 		if ( (instr & 0x00800000) == 0 ) a |= JitSteps.Subtract;
 		if ( writeBack ) a |= JitSteps.WriteBack;
-		Emit( load ? "ldm" : "stm", a, instr | ((ulong)PC << 32) );
+		Emit( load ? typeof( JitSteps.Ldm ) : typeof( JitSteps.Stm ), a, instr | ((ulong)PC << 32) );
 	}
 
 	private void EmitThumbMultiple( bool load, uint instr, uint rn, uint list, ulong flags )
 	{
 		ulong a = Rn( rn ) | ((ulong)list << JitSteps.ListShift) | flags | CyclesC();
-		Emit( load ? "ldm" : "stm", a, instr | ((ulong)PC << 32) );
+		Emit( load ? typeof( JitSteps.Ldm ) : typeof( JitSteps.Stm ), a, instr | ((ulong)PC << 32) );
 	}
 
 	private void DecodeMultiply( uint instr, uint rn, uint rd, uint rs, uint rm )
@@ -429,9 +415,9 @@ public sealed class JitCompiler
 		if ( (instr & 0x00200000) != 0 ) a |= JitSteps.Accumulate;
 		if ( (instr & 0x00400000) != 0 ) a |= JitSteps.SignExtend;
 
-		if ( (instr & 0x00800000) != 0 ) Emit( "mull", a, 0 );
+		if ( (instr & 0x00800000) != 0 ) Emit( typeof( JitSteps.MulLong ), a, 0 );
 		else if ( (instr & 0x00400000) != 0 ) EmitInterpret();
-		else Emit( "mul", a, 0 );
+		else Emit( typeof( JitSteps.Mul ), a, 0 );
 	}
 
 	private void DecodeAlu( uint instr, ulong operand, uint imm, bool shifts, int numI )
@@ -455,7 +441,7 @@ public sealed class JitCompiler
 			if ( setFlags || operand != JitSteps.Immediate || op is not (2 or 4) )
 				EmitInterpret();
 			else
-				Emit( "mov", Rd( rd ) | CyclesC(), op == 4 ? PC + imm : PC - imm );
+				Emit( typeof( JitSteps.Mov ), Rd( rd ) | CyclesC(), op == 4 ? PC + imm : PC - imm );
 			return;
 		}
 
@@ -467,14 +453,14 @@ public sealed class JitCompiler
 
 		switch ( op )
 		{
-			case 0: case 8: case 14: Emit( "and", a, imm ); break;
-			case 1: case 9: Emit( "eor", a, imm ); break;
-			case 2: case 10: Emit( "sub", a, imm ); break;
-			case 3: Emit( "rsb", a, imm ); break;
-			case 4: case 11: Emit( "add", a, imm ); break;
-			case 5: case 6: Emit( "adc", a, imm ); break;
-			case 12: Emit( "orr", a, imm ); break;
-			case 13: case 15: Emit( "mov", a, imm ); break;
+			case 0: case 8: case 14: Emit( typeof( JitSteps.And ), a, imm ); break;
+			case 1: case 9: Emit( typeof( JitSteps.Eor ), a, imm ); break;
+			case 2: case 10: Emit( typeof( JitSteps.Sub ), a, imm ); break;
+			case 3: Emit( typeof( JitSteps.Rsb ), a, imm ); break;
+			case 4: case 11: Emit( typeof( JitSteps.Add ), a, imm ); break;
+			case 5: case 6: Emit( typeof( JitSteps.Adc ), a, imm ); break;
+			case 12: Emit( typeof( JitSteps.Orr ), a, imm ); break;
+			case 13: case 15: Emit( typeof( JitSteps.Mov ), a, imm ); break;
 			default: EmitInterpret(); break;
 		}
 	}
@@ -508,11 +494,11 @@ public sealed class JitCompiler
 			if ( writeBack || !load || isByte || operand != JitSteps.Immediate )
 				EmitInterpret();
 			else
-				Emit( "ldr", a | JitSteps.Absolute, PC + imm );
+				Emit( typeof( JitSteps.Ldr ), a | JitSteps.Absolute, PC + imm );
 			return;
 		}
 
-		Emit( load ? (isByte ? "ldrb" : "ldr") : (isByte ? "strb" : "str"), a, imm );
+		Emit( load ? (isByte ? typeof( JitSteps.Ldrb ) : typeof( JitSteps.Ldr )) : (isByte ? typeof( JitSteps.Strb ) : typeof( JitSteps.Str )), a, imm );
 	}
 
 	private void DecodeHalfword( uint instr )
@@ -548,8 +534,8 @@ public sealed class JitCompiler
 		if ( !up ) a |= JitSteps.Subtract;
 		if ( kind != 1 ) a |= JitSteps.SignExtend;
 
-		if ( !load ) Emit( "strh", a, imm );
-		else Emit( kind == 2 ? "ldrb" : "ldrh", a, imm );
+		if ( !load ) Emit( typeof( JitSteps.Strh ), a, imm );
+		else Emit( kind == 2 ? typeof( JitSteps.Ldrb ) : typeof( JitSteps.Ldrh ), a, imm );
 	}
 
 	private void DecodeThumb( uint instr )
@@ -567,54 +553,54 @@ public sealed class JitCompiler
 				uint amount = (instr >> 6) & 0x1F;
 				ulong a = ShiftedByImm( rs, instr >> 11, amount ) | Rd( rd ) | JitSteps.SetFlags | CyclesC();
 				if ( instr >> 11 != 0 || amount != 0 ) a |= JitSteps.Carry;
-				Emit( "mov", a, 0 );
+				Emit( typeof( JitSteps.Mov ), a, 0 );
 				break;
 			}
 			case 3:
 				bool isImmediate = (instr & 0x400) != 0;
-				Emit( (instr & 0x200) != 0 ? "sub" : "add",
+				Emit( (instr & 0x200) != 0 ? typeof( JitSteps.Sub ) : typeof( JitSteps.Add ),
 					(isImmediate ? JitSteps.Immediate : JitSteps.Register | Rm( rn )) | Rd( rd ) | Rn( rs ) | JitSteps.SetFlags | CyclesC(), isImmediate ? rn : 0 );
 				break;
-			case 4: Emit( "mov", Rd( wide ) | JitSteps.SetFlags | CyclesC(), imm8 ); break;
-			case 5: Emit( "sub", Rn( wide ) | JitSteps.NoWrite | JitSteps.SetFlags | CyclesC(), imm8 ); break;
-			case 6: Emit( "add", Rd( wide ) | Rn( wide ) | JitSteps.SetFlags | CyclesC(), imm8 ); break;
-			case 7: Emit( "sub", Rd( wide ) | Rn( wide ) | JitSteps.SetFlags | CyclesC(), imm8 ); break;
+			case 4: Emit( typeof( JitSteps.Mov ), Rd( wide ) | JitSteps.SetFlags | CyclesC(), imm8 ); break;
+			case 5: Emit( typeof( JitSteps.Sub ), Rn( wide ) | JitSteps.NoWrite | JitSteps.SetFlags | CyclesC(), imm8 ); break;
+			case 6: Emit( typeof( JitSteps.Add ), Rd( wide ) | Rn( wide ) | JitSteps.SetFlags | CyclesC(), imm8 ); break;
+			case 7: Emit( typeof( JitSteps.Sub ), Rd( wide ) | Rn( wide ) | JitSteps.SetFlags | CyclesC(), imm8 ); break;
 			case 8:
 				if ( (instr & 0x400) == 0 ) DecodeThumbAlu( (instr >> 6) & 0xF, rd, rs, instr );
 				else DecodeThumbHighRegs( instr );
 				break;
 			case 9:
-				Emit( "ldr", Rd( wide ) | JitSteps.Absolute | JitSteps.PreIndex | CyclesC(), (PC & ~2u) + (imm8 << 2) );
+				Emit( typeof( JitSteps.Ldr ), Rd( wide ) | JitSteps.Absolute | JitSteps.PreIndex | CyclesC(), (PC & ~2u) + (imm8 << 2) );
 				break;
 			case 10: case 11:
 			{
 				ulong a = JitSteps.Register | Rm( rn ) | Rn( rs ) | Rd( rd ) | JitSteps.PreIndex | CyclesC();
 				switch ( (instr >> 9) & 7 )
 				{
-					case 0: Emit( "str", a, 0 ); break;
-					case 1: Emit( "strh", a, 0 ); break;
-					case 2: Emit( "strb", a, 0 ); break;
-					case 3: Emit( "ldrb", a | JitSteps.SignExtend, 0 ); break;
-					case 4: Emit( "ldr", a | JitSteps.Rotate, 0 ); break;
-					case 5: Emit( "ldrh", a, 0 ); break;
-					case 6: Emit( "ldrb", a, 0 ); break;
-					case 7: Emit( "ldrh", a | JitSteps.SignExtend, 0 ); break;
+					case 0: Emit( typeof( JitSteps.Str ), a, 0 ); break;
+					case 1: Emit( typeof( JitSteps.Strh ), a, 0 ); break;
+					case 2: Emit( typeof( JitSteps.Strb ), a, 0 ); break;
+					case 3: Emit( typeof( JitSteps.Ldrb ), a | JitSteps.SignExtend, 0 ); break;
+					case 4: Emit( typeof( JitSteps.Ldr ), a | JitSteps.Rotate, 0 ); break;
+					case 5: Emit( typeof( JitSteps.Ldrh ), a, 0 ); break;
+					case 6: Emit( typeof( JitSteps.Ldrb ), a, 0 ); break;
+					case 7: Emit( typeof( JitSteps.Ldrh ), a | JitSteps.SignExtend, 0 ); break;
 				}
 				break;
 			}
-			case 12: EmitThumbTransfer( "str", rd, rs, (instr >> 4) & 0x7C, 0 ); break;
-			case 13: EmitThumbTransfer( "ldr", rd, rs, (instr >> 4) & 0x7C, JitSteps.Rotate ); break;
-			case 14: EmitThumbTransfer( "strb", rd, rs, (instr >> 6) & 0x1F, 0 ); break;
-			case 15: EmitThumbTransfer( "ldrb", rd, rs, (instr >> 6) & 0x1F, 0 ); break;
-			case 16: EmitThumbTransfer( "strh", rd, rs, (instr >> 5) & 0x3E, 0 ); break;
-			case 17: EmitThumbTransfer( "ldrh", rd, rs, (instr >> 5) & 0x3E, 0 ); break;
-			case 18: EmitThumbTransfer( "str", wide, 13, imm8 << 2, 0 ); break;
-			case 19: EmitThumbTransfer( "ldr", wide, 13, imm8 << 2, 0 ); break;
-			case 20: Emit( "mov", Rd( wide ) | CyclesC(), (PC & ~2u) + (imm8 << 2) ); break;
-			case 21: Emit( "add", Rd( wide ) | Rn( 13 ) | CyclesC(), imm8 << 2 ); break;
+			case 12: EmitThumbTransfer( typeof( JitSteps.Str ), rd, rs, (instr >> 4) & 0x7C, 0 ); break;
+			case 13: EmitThumbTransfer( typeof( JitSteps.Ldr ), rd, rs, (instr >> 4) & 0x7C, JitSteps.Rotate ); break;
+			case 14: EmitThumbTransfer( typeof( JitSteps.Strb ), rd, rs, (instr >> 6) & 0x1F, 0 ); break;
+			case 15: EmitThumbTransfer( typeof( JitSteps.Ldrb ), rd, rs, (instr >> 6) & 0x1F, 0 ); break;
+			case 16: EmitThumbTransfer( typeof( JitSteps.Strh ), rd, rs, (instr >> 5) & 0x3E, 0 ); break;
+			case 17: EmitThumbTransfer( typeof( JitSteps.Ldrh ), rd, rs, (instr >> 5) & 0x3E, 0 ); break;
+			case 18: EmitThumbTransfer( typeof( JitSteps.Str ), wide, 13, imm8 << 2, 0 ); break;
+			case 19: EmitThumbTransfer( typeof( JitSteps.Ldr ), wide, 13, imm8 << 2, 0 ); break;
+			case 20: Emit( typeof( JitSteps.Mov ), Rd( wide ) | CyclesC(), (PC & ~2u) + (imm8 << 2) ); break;
+			case 21: Emit( typeof( JitSteps.Add ), Rd( wide ) | Rn( 13 ) | CyclesC(), imm8 << 2 ); break;
 			case 22: case 23:
 				if ( (instr & 0xFF00) == 0xB000 )
-					Emit( (instr & 0x80) != 0 ? "sub" : "add", Rd( 13 ) | Rn( 13 ) | CyclesC(), (instr & 0x7F) << 2 );
+					Emit( (instr & 0x80) != 0 ? typeof( JitSteps.Sub ) : typeof( JitSteps.Add ), Rd( 13 ) | Rn( 13 ) | CyclesC(), (instr & 0x7F) << 2 );
 				else if ( (instr & 0xFE00) == 0xB400 && (instr & 0x1FF) != 0 )
 					EmitThumbMultiple( false, instr, 13, imm8 | ((instr & 0x100) << 6), JitSteps.Subtract | JitSteps.PreIndex | JitSteps.WriteBack );
 				else if ( (instr & 0xFE00) == 0xBC00 && (instr & 0x1FF) != 0 )
@@ -638,17 +624,17 @@ public sealed class JitCompiler
 					EmitInterpret();
 					break;
 				}
-				Emit( "if", CyclesC(), ARM.ConditionTable[cond] );
+				Emit( typeof( JitSteps.If ), CyclesC(), ARM.ConditionTable[cond] );
 				EmitBranch( PC + (uint)((sbyte)instr * 2), true, 0, 0 );
 				break;
 			}
 			case 28: EmitBranch( PC + (uint)((int)((instr & 0x7FF) << 21) >> 20), true, 0, 0 ); break;
-			case 30: Emit( "mov", Rd( 14 ) | CyclesC(), PC + (uint)((int)((instr & 0x7FF) << 21) >> 9) ); break;
+			case 30: Emit( typeof( JitSteps.Mov ), Rd( 14 ) | CyclesC(), PC + (uint)((int)((instr & 0x7FF) << 21) >> 9) ); break;
 			default: DecodeThumbLongBranch( instr ); break;
 		}
 	}
 
-	private void EmitThumbTransfer( string step, uint rd, uint rn, uint imm, ulong flags )
+	private void EmitThumbTransfer( Type step, uint rd, uint rn, uint imm, ulong flags )
 		=> Emit( step, Rd( rd ) | Rn( rn ) | JitSteps.PreIndex | flags | CyclesC(), imm );
 
 	private void DecodeThumbLongBranch( uint instr )
@@ -672,30 +658,30 @@ public sealed class JitCompiler
 		ulong a = Rd( rd ) | Rn( rd ) | JitSteps.Register | Rm( rs ) | JitSteps.SetFlags | CyclesC();
 		switch ( op )
 		{
-			case 0: Emit( "and", a, 0 ); break;
-			case 1: Emit( "eor", a, 0 ); break;
+			case 0: Emit( typeof( JitSteps.And ), a, 0 ); break;
+			case 1: Emit( typeof( JitSteps.Eor ), a, 0 ); break;
 			case 2: EmitThumbShift( rd, 0, rs ); break;
 			case 3: EmitThumbShift( rd, 1, rs ); break;
 			case 4: EmitThumbShift( rd, 2, rs ); break;
-			case 5: Emit( "adc", a, 0 ); break;
-			case 6: Emit( "adc", a | JitSteps.Invert, 0 ); break;
+			case 5: Emit( typeof( JitSteps.Adc ), a, 0 ); break;
+			case 6: Emit( typeof( JitSteps.Adc ), a | JitSteps.Invert, 0 ); break;
 			case 7: EmitThumbShift( rd, 3, rs ); break;
-			case 8: Emit( "and", a | JitSteps.NoWrite, 0 ); break;
-			case 9: Emit( "rsb", Rd( rd ) | Rn( rs ) | JitSteps.SetFlags | CyclesC(), 0 ); break;
-			case 10: Emit( "sub", a | JitSteps.NoWrite, 0 ); break;
-			case 11: Emit( "add", a | JitSteps.NoWrite, 0 ); break;
-			case 12: Emit( "orr", a, 0 ); break;
+			case 8: Emit( typeof( JitSteps.And ), a | JitSteps.NoWrite, 0 ); break;
+			case 9: Emit( typeof( JitSteps.Rsb ), Rd( rd ) | Rn( rs ) | JitSteps.SetFlags | CyclesC(), 0 ); break;
+			case 10: Emit( typeof( JitSteps.Sub ), a | JitSteps.NoWrite, 0 ); break;
+			case 11: Emit( typeof( JitSteps.Add ), a | JitSteps.NoWrite, 0 ); break;
+			case 12: Emit( typeof( JitSteps.Orr ), a, 0 ); break;
 			case 13:
-				if ( Arm9 ) Emit( "mul", Rd( rd ) | Rm( rd ) | Amount( rs ) | JitSteps.SetFlags | CyclesCI( 3 ), 0 );
+				if ( Arm9 ) Emit( typeof( JitSteps.Mul ), Rd( rd ) | Rm( rd ) | Amount( rs ) | JitSteps.SetFlags | CyclesCI( 3 ), 0 );
 				else EmitCall( instr );
 				break;
-			case 14: Emit( "and", a | JitSteps.Invert, 0 ); break;
-			case 15: Emit( "mov", a | JitSteps.Invert, 0 ); break;
+			case 14: Emit( typeof( JitSteps.And ), a | JitSteps.Invert, 0 ); break;
+			case 15: Emit( typeof( JitSteps.Mov ), a | JitSteps.Invert, 0 ); break;
 		}
 	}
 
 	private void EmitThumbShift( uint rd, uint mode, uint rs )
-		=> Emit( "mov", ShiftedByReg( rd, mode, rs ) | Rd( rd ) | JitSteps.SetFlags | JitSteps.Carry | CyclesCI( 1 ), 0 );
+		=> Emit( typeof( JitSteps.Mov ), ShiftedByReg( rd, mode, rs ) | Rd( rd ) | JitSteps.SetFlags | JitSteps.Carry | CyclesCI( 1 ), 0 );
 
 	private void DecodeThumbHighRegs( uint instr )
 	{
@@ -705,7 +691,7 @@ public sealed class JitCompiler
 
 		if ( op == 3 && rs != 15 && (Arm9 || (instr & 0x80) == 0) )
 		{
-			Emit( "bx", Rm( rs ) | ((instr & 0x80) != 0 ? JitSteps.Link : 0), PC - 1 );
+			Emit( typeof( JitSteps.Bx ), Rm( rs ) | ((instr & 0x80) != 0 ? JitSteps.Link : 0), PC - 1 );
 			return;
 		}
 
@@ -717,8 +703,8 @@ public sealed class JitCompiler
 
 		ulong a = Rd( rd ) | Rn( rd ) | CyclesC() | (rs == 15 ? JitSteps.Immediate : JitSteps.Register | Rm( rs ));
 		uint imm = rs == 15 ? PC : 0;
-		if ( op == 0 ) Emit( "add", a, imm );
-		else if ( op == 1 ) Emit( "sub", a | JitSteps.NoWrite | JitSteps.SetFlags, imm );
-		else Emit( "mov", a, imm );
+		if ( op == 0 ) Emit( typeof( JitSteps.Add ), a, imm );
+		else if ( op == 1 ) Emit( typeof( JitSteps.Sub ), a | JitSteps.NoWrite | JitSteps.SetFlags, imm );
+		else Emit( typeof( JitSteps.Mov ), a, imm );
 	}
 }

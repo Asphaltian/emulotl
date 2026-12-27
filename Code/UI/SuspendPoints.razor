@@ -1,0 +1,128 @@
+@using System.Globalization
+@using Sandbox.UI
+@using Emulotl.Gba
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	@for ( int i = 0; i < _slots.Length; i++ )
+	{
+		int index = i;
+		Slot slot = _slots[index];
+		<div class="@SlotClass( index )" onmouseenter=@(() => Hovered?.Invoke( index )) onclick=@(() => Clicked?.Invoke())>
+			<SelectionRing Active=@IsFocused( index ) />
+			<div class="slot-preview">
+				@if ( slot.Preview != null )
+				{
+					<TextureImage Texture=@slot.Preview class="slot-image" />
+				}
+				else
+				{
+					<label>#pause.slot.empty</label>
+				}
+			</div>
+			<div class="slot-info">
+				<div class="slot-label">@Game.Language.GetPhrase( "pause.slot.label", new() { { "slot", index + 1 } } )</div>
+				@if ( slot.Created is { } created )
+				{
+					<div class="slot-time">@created.ToString( "g", CultureInfo.GetCultureInfo( Game.Language.SelectedCode ) )</div>
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private struct Slot
+	{
+		public Texture Preview;
+		public DateTime? Created;
+		public bool Occupied;
+	}
+
+	[Parameter] public bool IsCreating { get; set; }
+	[Parameter] public bool Focused { get; set; }
+	[Parameter] public Action<int> Hovered { get; set; }
+	[Parameter] public Action Clicked { get; set; }
+
+	private Slot[] _slots = [];
+	private int _version;
+
+	public int Selected { get; private set; }
+	public int Number => Selected + 1;
+	public bool IsOccupied => Selected < _slots.Length && _slots[Selected].Occupied;
+	public bool CanUse => IsCreating || IsOccupied;
+
+	private static EmulatorComponent Emulator => EmulatorComponent.Current;
+
+	private bool IsFocused( int index ) => Focused && Selected == index && FocusInput.UseGamepad;
+
+	private string SlotClass( int index ) => "slot"
+		+ (IsFocused( index ) ? " focused" : "")
+		+ (IsCreating || _slots[index].Occupied ? "" : " disabled");
+
+	public void Select( int index )
+	{
+		int next = Math.Clamp( index, 0, Math.Max( 0, _slots.Length - 1 ) );
+		if ( next == Selected )
+			return;
+
+		Selected = next;
+		Sound.Play( UiSound.Move );
+	}
+
+	public void Refresh()
+	{
+		SystemProfile profile = Emulator.Profile;
+		DisposePreviews();
+		_slots = new Slot[profile.StateSlotCount];
+		Selected = Math.Clamp( Selected, 0, Math.Max( 0, _slots.Length - 1 ) );
+		for ( int i = 0; i < _slots.Length; i++ )
+			_slots[i] = Read( Emulator.GetStatePath( i + 1 ), profile );
+		_version++;
+	}
+
+	public void Share()
+	{
+		byte[] point = PlayerData.Files.ReadAllBytes( Emulator.GetStatePath( Number ) ).ToArray();
+		_ = SharedPoints.ShareAsync( Emulator.Rom, point, _slots[Selected].Preview );
+	}
+
+	public override void OnDeleted()
+	{
+		base.OnDeleted();
+		DisposePreviews();
+	}
+
+	private void DisposePreviews()
+	{
+		foreach ( Slot slot in _slots )
+			slot.Preview?.Dispose();
+	}
+
+	private static Slot Read( string path, SystemProfile profile )
+	{
+		if ( !PlayerData.Files.FileExists( path ) )
+			return default;
+
+		byte[] data = PlayerData.Files.ReadAllBytes( path ).ToArray();
+		ScreenSpec screen = profile.Screens[0];
+		byte[] pixels = SuspendPoint.ReadScreenshot( data, profile.StateMagic, screen.Width * screen.Height * 4 );
+		return new Slot
+		{
+			Occupied = true,
+			Created = SuspendPoint.ReadTimestamp( data, profile.StateMagic ),
+			Preview = pixels is null ? null : CreatePreview( screen, pixels )
+		};
+	}
+
+	private static Texture CreatePreview( ScreenSpec screen, byte[] pixels ) => Texture.Create( screen.Width, screen.Height, ImageFormat.RGBA8888 )
+		.WithName( "suspend-preview" )
+		.WithData( pixels )
+		.Finish();
+
+	protected override int BuildHash() => HashCode.Combine( _version, Selected, IsCreating, Focused, FocusInput.UseGamepad, Game.Language.SelectedCode );
+}

@@ -3,14 +3,20 @@ namespace Emulotl.Switch;
 public sealed class RegionBuilder
 {
 	private const int SectionLength = 16;
-	private const int SectionWeight = 32;
-	private const int InlineWeight = 24;
-	private const int MethodWeight = 48;
+	private const int SectionWeight = 170;
+	private const int InlineWeight = 130;
+	private const int MethodWeight = 260;
 	private const int MaxHeight = 8;
 	private const int FlagSearch = 32;
 	private const int None = -1;
 	private const int StubLength = 4;
 	private const ulong All = ulong.MaxValue;
+
+	public static readonly Type[] Both =
+	[
+		typeof( Both1<,> ), typeof( Both2<,> ), typeof( Both3<,> ), typeof( Both4<,> ),
+		typeof( Both5<,> ), typeof( Both6<,> ), typeof( Both7<,> ),
+	];
 
 	private static readonly Type[] _quads = [typeof( Quad<,,,> ), typeof( QuadGroup<,,,> )];
 	private static readonly Type[] _entryGroups = [typeof( EntryGroup1<,,,,> ), typeof( EntryGroup2<,,,,> ), typeof( EntryGroup3<,,,,> )];
@@ -35,7 +41,7 @@ public sealed class RegionBuilder
 		typeof( Cycle5<,> ), typeof( Cycle6<,> ), typeof( Cycle7<,> ), typeof( Cycle8<,> ),
 	];
 
-	private sealed record Node( int Weight, int Height, ulong Written, Func<ulong, Type> Emit );
+	private sealed record Node( int Weight, int Height, ulong Written, ulong Read, Func<ulong, Type> Emit );
 
 	private sealed record Section( List<(Type Type, Inst Inst)> Operations, bool IsSeparate );
 
@@ -140,7 +146,8 @@ public sealed class RegionBuilder
 		{
 			node = Raise( node, loop );
 			Node body = node;
-			node = new Node( body.Weight, body.Height + 1, body.Written, known => TypeTree.Make( _cycles[body.Height], body.Emit( known & ~body.Written ), Constant( _numbers[index] ) ) );
+			node = new Node( body.Weight, body.Height + 1, body.Written, body.Read & ~body.Written,
+				known => TypeTree.Make( _cycles[body.Height], body.Emit( known & ~body.Written ), Constant( _numbers[index] ) ) );
 			if ( loop == null )
 				_heads[index] = node = TryHold( index, node, out Node held ) ? held : Separate( node );
 		}
@@ -174,8 +181,8 @@ public sealed class RegionBuilder
 			Node next = _flow.IsNested( index, back ) ? BuildBlock( back, 0, loop ) : Leave( _numbers[back], 0 );
 			int call = _code.ReserveLink();
 			Type caller = _isHot ? typeof( CallInlineThen<,,,,> ) : typeof( CallThen<,,,,> );
-			node = new Node( weight + 2, 0, All, known => TypeTree.Make( caller,
-				EmitBody( body, loop != null, ref known ), Constant( length ), ArmDecoder.Constant( block.End ), Constant( call ), next.Emit( 0 ) ) );
+			node = new Node( weight + 2, 0, All, FindRead( body, 0 ), known => TypeTree.Make( caller,
+				EmitBody( body, loop != null, 0, ref known ), Constant( length ), ArmDecoder.Constant( block.End ), Constant( call ), next.Emit( 0 ) ) );
 		}
 		else if ( block.Flow == Flow.Conditional )
 		{
@@ -184,10 +191,12 @@ public sealed class RegionBuilder
 			if ( loop == null )
 				Fit( ref taken, ref other, weight );
 			int height = Math.Max( taken.Height, other.Height );
-			node = new Node( weight + taken.Weight + other.Weight, height + 1, written | taken.Written | other.Written, known =>
+			ulong after = taken.Read | other.Read;
+			ulong before = FindRead( types[^1], insts[^1], after );
+			node = new Node( weight + taken.Weight + other.Weight, height + 1, written | taken.Written | other.Written, FindRead( body, before ), known =>
 			{
-				Type first = EmitBody( body, loop != null, ref known );
-				Type condition = Keep( types[^1], insts[^1], loop != null, ref known );
+				Type first = EmitBody( body, loop != null, before, ref known );
+				Type condition = loop != null ? types[^1] : KeptRegisters.Apply( types[^1], insts[^1], _isHot, 0, after, ref known );
 				return TypeTree.Make( _forks[height], first, condition, taken.Emit( known ), other.Emit( known ) );
 			} );
 		}
@@ -233,8 +242,8 @@ public sealed class RegionBuilder
 	{
 		if ( loop == null && weight + next.Weight > MethodWeight && next.Weight > 1 )
 			next = Separate( next );
-		return new Node( weight + next.Weight, next.Height + 1, written | next.Written,
-			known => TypeTree.Make( _nexts[next.Height], EmitBody( body, loop != null, ref known ), next.Emit( known ) ) );
+		return new Node( weight + next.Weight, next.Height + 1, written | next.Written, FindRead( body, next.Read ),
+			known => TypeTree.Make( _nexts[next.Height], EmitBody( body, loop != null, next.Read, ref known ), next.Emit( known ) ) );
 	}
 
 	private Node Meet( Node node, int next, HeldLoop loop )
@@ -244,7 +253,7 @@ public sealed class RegionBuilder
 		if ( loop == null )
 			Fit( ref node, ref after, 0 );
 		int height = Math.Max( node.Height, after.Height );
-		return new Node( node.Weight + after.Weight, height + 1, node.Written | after.Written,
+		return new Node( node.Weight + after.Weight, height + 1, node.Written | after.Written, node.Read | after.Read & ~node.Written,
 			known => TypeTree.Make( _meets[height], node.Emit( known ), Constant( _numbers[next] ), after.Emit( known & ~node.Written ) ) );
 	}
 
@@ -254,15 +263,15 @@ public sealed class RegionBuilder
 		if ( next >= 0 )
 			return _flow.IsNested( index, next ) ? BuildBlock( next, length, loop ) : Leave( _numbers[next], length );
 
-		return new Node( 1, 0, 0, _ => TypeTree.Make( typeof( LeaveTo<,> ), ArmDecoder.Constant( address ), Constant( length ) ) );
+		return new Node( 1, 0, 0, 0, _ => TypeTree.Make( typeof( LeaveTo<,> ), ArmDecoder.Constant( address ), Constant( length ) ) );
 	}
 
-	private static Node Leave( int target, int length ) => new( 1, 0, 0, _ => TypeTree.Make( typeof( Leave<,> ), Constant( target ), Constant( length ) ) );
+	private static Node Leave( int target, int length ) => new( 1, 0, 0, 0, _ => TypeTree.Make( typeof( Leave<> ), Constant( (uint)(target << 16 | length) ) ) );
 
 	private Node Separate( Node node )
 	{
 		Type type = null;
-		return new Node( 1, 0, node.Written, _ => type ??= MakeSeparate( typeof( Apart<> ), node.Emit( 0 ) ) );
+		return new Node( 1, 0, node.Written, 0, _ => type ??= MakeSeparate( typeof( Apart<> ), node.Emit( 0 ) ) );
 	}
 
 	private Node Raise( Node node, HeldLoop loop )
@@ -308,7 +317,7 @@ public sealed class RegionBuilder
 
 		(Type enter, Type leave) = loop.GetMoves();
 		Type type = MakeSeparate( typeof( Loop<,,,,,> ), body.Emit( 0 ), Constant( _numbers[header] ), enter, leave, loop.GetCondition(), plain.Emit( 0 ) );
-		held = new Node( 1, 0, plain.Written, _ => type );
+		held = new Node( 1, 0, plain.Written, 0, _ => type );
 		return true;
 	}
 
@@ -423,13 +432,14 @@ public sealed class RegionBuilder
 		return (sections, isHeld ? 0 : sections.Count);
 	}
 
-	private Type EmitBody( List<Section> body, bool isHeld, ref ulong known )
+	private Type EmitBody( List<Section> body, bool isHeld, ulong after, ref ulong known )
 	{
 		if ( body.Count == 0 )
 			return typeof( Nothing );
 
 		List<Type> sections = new();
 		ulong[][] unsaved = isHeld ? null : FindUnsaved( body );
+		ulong[][] needed = isHeld ? null : FindNeeded( body, after );
 		for ( int i = 0; i < body.Count; i++ )
 		{
 			Section section = body[i];
@@ -441,7 +451,7 @@ public sealed class RegionBuilder
 				(Type type, Inst inst) = section.Operations[j];
 				if ( isSeparate )
 					known &= ~GetWritten( type, inst );
-				operations.Add( isHeld ? ShortForms.Apply( type ) : KeptRegisters.Apply( type, inst, _isHot, unsaved[i][j], ref inside ) );
+				operations.Add( isHeld ? ShortForms.Apply( type ) : KeptRegisters.Apply( type, inst, _isHot, unsaved[i][j], needed[i][j], ref inside ) );
 			}
 
 			if ( !isSeparate )
@@ -451,7 +461,7 @@ public sealed class RegionBuilder
 		}
 
 		if ( isHeld )
-			return TypeTree.Balance( TypeTree.Both, typeof( Nothing ), sections );
+			return TypeTree.Balance( Both, typeof( Nothing ), sections );
 		while ( sections.Count > SectionLength )
 			sections = sections.Chunk( SectionLength ).Select( part => Separate( Join( part.ToList() ) ) ).ToList();
 		return Join( sections );
@@ -480,7 +490,49 @@ public sealed class RegionBuilder
 		return unsaved;
 	}
 
-	private Type Keep( Type type, in Inst inst, bool isHeld, ref ulong known ) => isHeld ? type : KeptRegisters.Apply( type, inst, _isHot, 0, ref known );
+	private ulong[][] FindNeeded( List<Section> body, ulong after )
+	{
+		ulong[][] needed = new ulong[body.Count][];
+		for ( int i = body.Count - 1; i >= 0; i-- )
+		{
+			List<(Type Type, Inst Inst)> operations = body[i].Operations;
+			needed[i] = new ulong[operations.Count];
+			ulong inside = body[i].IsSeparate ? 0 : after;
+			for ( int j = operations.Count - 1; j >= 0; j-- )
+			{
+				needed[i][j] = inside;
+				inside = FindRead( operations[j].Type, operations[j].Inst, inside );
+			}
+
+			after = FindRead( body[i], after );
+		}
+
+		return needed;
+	}
+
+	private ulong FindRead( List<Section> body, ulong after )
+	{
+		for ( int i = body.Count - 1; i >= 0; i-- )
+			after = FindRead( body[i], after );
+		return after;
+	}
+
+	private ulong FindRead( Section section, ulong after )
+	{
+		for ( int i = section.Operations.Count - 1; i >= 0; i-- )
+		{
+			(Type type, Inst inst) = section.Operations[i];
+			after = section.IsSeparate ? after & ~GetWritten( type, inst ) : FindRead( type, inst, after );
+		}
+
+		return after;
+	}
+
+	private ulong FindRead( Type type, in Inst inst, ulong after )
+	{
+		KeptRegisters.Access access = KeptRegisters.Measure( type, inst, _isHot );
+		return after & ~(access.Set | access.Lost) | access.Read;
+	}
 
 	private ulong GetWritten( Type type, in Inst inst )
 	{

@@ -426,6 +426,42 @@ public sealed class GuestMemory
 	[MethodImpl( AggressiveInlining )]
 	public void WritePair64( ulong address, ulong[] source, int indices ) => WritePair64( address, source[indices & 0xFF], source[indices >> 8] );
 
+	[MethodImpl( AggressiveInlining )]
+	public Float4 ReadVector( ulong address )
+	{
+		int[] map = Map;
+		byte[] ram = _low;
+		uint page = (uint)(address >> PageBits);
+		int offset = (int)address & PageMask;
+		if ( page < (uint)map.Length && offset <= PageSize - 16 && (ulong)(uint)(offset += map[page]) + 16 <= (ulong)(uint)ram.Length )
+		{
+			ReadOnlySpan<byte> bytes = new( ram, offset, 16 );
+			return new Float4(
+				BitConverter.ToSingle( bytes ), BitConverter.ToSingle( bytes.Slice( 4 ) ),
+				BitConverter.ToSingle( bytes.Slice( 8 ) ), BitConverter.ToSingle( bytes.Slice( 12 ) ) );
+		}
+
+		return ReadVectorFar( address );
+	}
+
+	[MethodImpl( AggressiveInlining )]
+	public void WriteVector( ulong address, Float4 value )
+	{
+		int[] map = _writable;
+		byte[] ram = _low;
+		uint page = (uint)(address >> PageBits);
+		int offset = (int)address & PageMask;
+		if ( page < (uint)map.Length && offset <= PageSize - 16 && (ulong)(uint)(offset += map[page]) + 16 <= (ulong)(uint)ram.Length )
+		{
+			Span<byte> bytes = new( ram, offset, 16 );
+			BitConverter.TryWriteBytes( bytes, Vector.Low( value ) );
+			BitConverter.TryWriteBytes( bytes.Slice( 8 ), Vector.High( value ) );
+			return;
+		}
+
+		WritePairFar( address, Vector.Low( value ), Vector.High( value ) );
+	}
+
 	[MethodImpl( NoInlining )]
 	private byte ReadFar8( ulong address ) => (byte)ReadFar( address, 1 );
 
@@ -452,6 +488,9 @@ public sealed class GuestMemory
 
 	[MethodImpl( NoInlining )]
 	private (ulong First, ulong Second) ReadPairFar( ulong address ) => (ReadFar( address, 8 ), ReadFar( address + 8, 8 ));
+
+	[MethodImpl( NoInlining )]
+	private Float4 ReadVectorFar( ulong address ) => Vector.Of( ReadFar( address, 8 ), ReadFar( address + 8, 8 ) );
 
 	[MethodImpl( NoInlining )]
 	private void WritePairFar( ulong address, ulong first, ulong second )

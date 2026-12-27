@@ -1,0 +1,78 @@
+@import "/UI/Styles/Theme.scss";
+
+SuspendPoints
+{
+	position: absolute;
+	left: 704px;
+	top: 0;
+	bottom: 0;
+	flex-direction: column;
+	justify-content: center;
+	gap: 20px;
+}
+
+.slot
+{
+	position: relative;
+	width: 640px;
+	height: 184px;
+	flex-shrink: 0;
+	flex-direction: row;
+	align-items: center;
+	gap: 28px;
+	padding: 12px;
+	border-radius: 14px;
+	background-color: $surface;
+	color: $text;
+	cursor: pointer;
+
+	&:hover, &.focused { background-color: $focus; }
+
+	&.disabled
+	{
+		color: $text-disabled;
+		cursor: default;
+
+		.slot-time { color: $text-disabled; }
+	}
+}
+
+.slot-preview
+{
+	width: 240px;
+	height: 160px;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 6px;
+	overflow: hidden;
+	background-color: #e0e3e8;
+	font-size: 24px;
+	color: $text-secondary;
+}
+
+.slot-image
+{
+	width: 100%;
+	height: 100%;
+	background-color: #000000;
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
+	image-rendering: pixelated;
+}
+
+.slot-info { flex-direction: column; }
+
+.slot-label
+{
+	font-size: 30px;
+	font-weight: 500;
+}
+
+.slot-time
+{
+	margin-top: 6px;
+	font-size: 26px;
+	color: $text-secondary;
+}

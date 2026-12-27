@@ -1,0 +1,108 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root class="@RootClass" style="left: @(Left)px; top: @(Top)px; width: @(Size)px; height: @(Size)px;" onclick=@(() => OnActivate?.Invoke())>
+	<SelectionRing Active=@Selected Gap=@(4f) />
+	<GameCover Game=@Game class="software-card-face" />
+	@if ( Launching )
+	{
+		<GameCover Game=@Game class="launch-art" />
+	}
+	@if ( Mark != null )
+	{
+		<SvgPanel Src=@Mark class="software-card-mark" />
+	}
+	@if ( Selected )
+	{
+		<div class="@TitleClass" style="@TitleStyle">
+			<SvgPanel Src="@TitleArrowSrc" class="software-card-title-arrow" style="@TitleArrowStyle" />
+			<div class="software-card-title-clip" style="@TitleClipStyle">
+				@if ( IsTooLong )
+				{
+					<MarqueeText Title=@Title class="software-card-title-marquee" />
+				}
+				else
+				{
+					<div class="software-card-title-text">@Title</div>
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	[Parameter] public GameEntry Game { get; set; }
+	[Parameter] public bool Selected { get; set; }
+	[Parameter] public bool Launching { get; set; }
+	[Parameter] public float Left { get; set; }
+	[Parameter] public float Top { get; set; }
+	[Parameter] public float Size { get; set; }
+	[Parameter] public float AreaWidth { get; set; }
+	[Parameter] public string Mark { get; set; }
+	[Parameter] public bool ShowTitleOnTop { get; set; }
+	[Parameter] public Action OnActivate { get; set; }
+
+	private const float TitleMaxWidth = 520f;
+	private const float TitlePadding = 34f;
+	private const float TitleArrowSize = 22f;
+	private const float TitleHeight = 64f;
+	private const float TitleVerticalOffset = 92f;
+	private const float TitleFitSlack = 18f;
+	private const float TitleEdge = 10f;
+	private const float TitleFontSize = 34f;
+	private const int TitleFontWeight = 400;
+	private static readonly Color TitleColor = new( 0.12f, 0.46f, 0.68f, 1f );
+
+	private string Title => Game?.DisplayTitle;
+	private string RootClass => "software-card" + (Selected ? " selected" : "") + (Launching ? " launching" : "");
+	private float TextWidth => MeasureTitle();
+	private bool IsTooLong => TextWidth > TitleMaxWidth - TitlePadding * 2f;
+	private float BubbleWidth => IsTooLong ? TitleMaxWidth : MathF.Min( TitleMaxWidth, TextWidth + TitleFitSlack + TitlePadding * 2f );
+	private float ClipWidth => MathF.Max( 1f, BubbleWidth - TitlePadding * 2f );
+	private string TitleClass => "software-card-title" + (ShowTitleOnTop ? " top" : " bottom");
+	private string TitleArrowSrc => ShowTitleOnTop ? "/ui/title-pointer-down.svg" : "/ui/title-pointer.svg";
+	private string TitleClipStyle => $"width: {ClipWidth}px;";
+
+	private float MeasureTitle()
+	{
+		TextRendering.Scope scope = new( Title, TitleColor, TitleFontSize * ScaleToScreen, UiFont.Family, TitleFontWeight );
+		return MathF.Ceiling( scope.Measure().x / ScaleToScreen );
+	}
+
+	private float BodyLeft
+	{
+		get
+		{
+			float width = BubbleWidth;
+			float centred = Left + (Size - width) * 0.5f;
+			return centred.Clamp( TitleEdge, MathF.Max( TitleEdge, AreaWidth - TitleEdge - width ) ) - Left;
+		}
+	}
+
+	private string TitleStyle
+	{
+		get
+		{
+			float width = BubbleWidth;
+			string vertical = ShowTitleOnTop ? $"top: -{TitleVerticalOffset}px; bottom: auto;" : $"bottom: -{TitleVerticalOffset}px; top: auto;";
+			return $"left: {BodyLeft}px; width: {width}px; {vertical}";
+		}
+	}
+
+	private string TitleArrowStyle
+	{
+		get
+		{
+			float arrowLeft = Size * 0.5f - BodyLeft - (TitleArrowSize * 0.5f);
+			string vertical = ShowTitleOnTop ? $"top: {TitleHeight}px;" : "top: -12px;";
+			return $"left: {arrowLeft}px; {vertical}";
+		}
+	}
+
+	protected override int BuildHash()
+		=> HashCode.Combine( Game?.Path, HashCode.Combine( Selected, Launching, Mark ), ShowTitleOnTop, Left, Top, Size, AreaWidth, ScaleToScreen );
+}

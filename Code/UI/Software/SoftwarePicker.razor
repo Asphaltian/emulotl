@@ -1,0 +1,87 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	<SoftwareBrowser @ref=Browser
+		Page=@Page
+		Games=@Games
+		CardSize=@(176f)
+		Checked=@Paths
+		Chosen=@Toggle
+		Touched=@LeaveButton
+		Focused=@(!_onButton)
+		Blocked=@Blocked />
+	<div class="picker-divider" />
+	<div class="picker-side">
+		<div class="picker-count">@Paths.Count / @SoftwareGroups.MaxSoftware</div>
+		<PageButton Label=@Consent Disabled=@(Paths.Count == 0) Focused=@(_onButton && !Blocked) Clicked=@ClickButton />
+	</div>
+</root>
+
+@code
+{
+	[Parameter] public AllSoftwarePage Page { get; set; }
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; } = [];
+	[Parameter] public List<string> Paths { get; set; } = [];
+	[Parameter] public string Consent { get; set; }
+	[Parameter] public Action Confirmed { get; set; }
+	[Parameter] public bool Blocked { get; set; }
+
+	private SoftwareBrowser Browser { get; set; }
+
+	private bool _onButton;
+
+	public void Navigate( FocusInput.NavTriggers nav )
+	{
+		if ( _onButton ? !nav.Left : Browser.Navigate( nav ) )
+			return;
+
+		_onButton = !_onButton;
+		Sound.Play( UiSound.Move );
+	}
+
+	public void Accept()
+	{
+		if ( _onButton )
+			Confirm();
+		else
+			Browser.Accept();
+	}
+
+	public bool GoBack() => Browser.GoBack();
+
+	private void Toggle( GameEntry game )
+	{
+		bool isAdded = !Paths.Remove( game.Path );
+		if ( isAdded && Paths.Count == SoftwareGroups.MaxSoftware )
+		{
+			Sound.Play( UiSound.Denied );
+			return;
+		}
+
+		if ( isAdded )
+			Paths.Add( game.Path );
+		Sound.Play( isAdded ? UiSound.ToggleOn : UiSound.ToggleOff );
+		StateHasChanged();
+	}
+
+	private void LeaveButton() => _onButton = false;
+
+	private void ClickButton()
+	{
+		FocusInput.SetMouse();
+		Confirm();
+	}
+
+	private void Confirm()
+	{
+		Sound.Play( Paths.Count > 0 ? UiSound.Press : UiSound.Denied );
+		if ( Paths.Count > 0 )
+			Confirmed();
+	}
+
+	protected override int BuildHash() => HashCode.Combine( Games, Paths, Paths.Count, Consent, Blocked, _onButton );
+}

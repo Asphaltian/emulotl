@@ -29,9 +29,9 @@
 
 		.dialog
 		{
-			opacity: 1;
+			filter-tint: #ffffff;
 			transform: translateY( 0 );
-			transition: opacity 0.16s ease-out, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+			transition: filter-tint 0.16s ease-out, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 		}
 	}
 
@@ -50,53 +50,49 @@
 	.dialog
 	{
 		position: relative;
-		width: 880px;
+		width: 1000px;
 		flex-direction: column;
-		border-radius: 40px;
+		border-radius: 16px;
 		overflow: hidden;
 		background-color: $surface;
 		box-shadow: 0 12px 32px rgba( 0, 0, 0, 0.28 );
-		opacity: 0;
+		filter-tint: rgba( 255, 255, 255, 0 );
 		transform: translateY( 12px );
-		transition: opacity 0.12s ease-out, transform 0s linear 0.14s;
+		transition: filter-tint 0.12s ease-out, transform 0s linear 0.14s;
 
 		&.hidden { display: none; }
 	}
 
 	.dialog-title
 	{
-		margin-top: 40px;
-		justify-content: center;
+		margin: 44px 64px 0 64px;
 		font-size: 34px;
 		font-weight: 500;
 		color: $text;
-		text-align: center;
-	}
-
-	.dialog-text
-	{
-		margin: 8px 64px 0 64px;
-		justify-content: center;
-		font-size: 24px;
-		color: $text-secondary;
-		text-align: center;
 	}
 
 	.dialog-message
 	{
-		min-height: 224px;
-		padding: 48px 72px;
-		align-items: center;
+		min-height: 216px;
+		padding: 56px 96px;
+		flex-direction: column;
+		align-items: flex-start;
 		justify-content: center;
 		font-size: 32px;
 		color: $text;
-		text-align: center;
+	}
+
+	.dialog-detail
+	{
+		margin-top: 12px;
+		font-size: 26px;
+		color: $text-secondary;
 	}
 
 	.dialog-list
 	{
 		max-height: 584px;
-		margin: 32px 56px 48px 56px;
+		margin: 28px 32px 32px 32px;
 		padding-top: 1px;
 		flex-direction: column;
 		overflow-y: scroll;
@@ -135,12 +131,12 @@
 
 	&:first-child
 	{
-		border-bottom-left-radius: 40px;
+		border-bottom-left-radius: 16px;
 
 		&::before { display: none; }
 	}
 
-	&:last-child { border-bottom-right-radius: 40px; }
+	&:last-child { border-bottom-right-radius: 16px; }
 
 	&:hover { background-color: $hover; }
 	&:active { background-color: $pressed; }

@@ -24,14 +24,14 @@ public static class KeptRegisters
 
 	private static readonly Type[] _floatSlots =
 	[
-		typeof( HolderS0<> ), typeof( HolderS1<> ), typeof( HolderS2<> ), typeof( HolderS3<> ),
-		typeof( HolderS4<> ), typeof( HolderS5<> ), typeof( HolderS6<> ), typeof( HolderS7<> ),
-		typeof( HolderS8<> ), typeof( HolderS9<> ), typeof( HolderS10<> ), typeof( HolderS11<> ),
-		typeof( HolderS12<> ), typeof( HolderS13<> ), typeof( HolderS14<> ), typeof( HolderS15<> ),
-		typeof( HolderS16<> ), typeof( HolderS17<> ), typeof( HolderS18<> ), typeof( HolderS19<> ),
-		typeof( HolderS20<> ), typeof( HolderS21<> ), typeof( HolderS22<> ), typeof( HolderS23<> ),
-		typeof( HolderS24<> ), typeof( HolderS25<> ), typeof( HolderS26<> ), typeof( HolderS27<> ),
-		typeof( HolderS28<> ), typeof( HolderS29<> ), typeof( HolderS30<> ), typeof( HolderS31<> ),
+		typeof( HolderV0<> ), typeof( HolderV1<> ), typeof( HolderV2<> ), typeof( HolderV3<> ),
+		typeof( HolderV4<> ), typeof( HolderV5<> ), typeof( HolderV6<> ), typeof( HolderV7<> ),
+		typeof( HolderV8<> ), typeof( HolderV9<> ), typeof( HolderV10<> ), typeof( HolderV11<> ),
+		typeof( HolderV12<> ), typeof( HolderV13<> ), typeof( HolderV14<> ), typeof( HolderV15<> ),
+		typeof( HolderV16<> ), typeof( HolderV17<> ), typeof( HolderV18<> ), typeof( HolderV19<> ),
+		typeof( HolderV20<> ), typeof( HolderV21<> ), typeof( HolderV22<> ), typeof( HolderV23<> ),
+		typeof( HolderV24<> ), typeof( HolderV25<> ), typeof( HolderV26<> ), typeof( HolderV27<> ),
+		typeof( HolderV28<> ), typeof( HolderV29<> ), typeof( HolderV30<> ), typeof( HolderV31<> ),
 	];
 
 	[SkipHotload]
@@ -48,10 +48,13 @@ public static class KeptRegisters
 	];
 
 	[SkipHotload]
-	private static readonly HashSet<Type> _toVectorNodes = [typeof( RegisterToFloat<,,,,,> ), typeof( MoveToVector<,,> )];
+	private static readonly HashSet<Type> _toVectorNodes =
+	[
+		typeof( RegisterToFloat<,,,,,> ), typeof( MoveToVector<,,> ), typeof( MoveToVectorTop<,> ), typeof( DuplicateRegister<,,,> ), typeof( InsertRegister<,,,> ),
+	];
 
 	[SkipHotload]
-	private static readonly HashSet<Type> _fromVectorNodes = [typeof( FloatToRegister<,,,,,,> ), typeof( MoveFromVector<,,,> )];
+	private static readonly HashSet<Type> _fromVectorNodes = [typeof( FloatToRegister<,,,,,,> ), typeof( MoveFromVector<,,,> ), typeof( MoveToRegister<,,,,,> )];
 
 	[SkipHotload]
 	private static readonly HashSet<Type> _vectorNodes =
@@ -59,12 +62,18 @@ public static class KeptRegisters
 		typeof( LoadVector<,,> ), typeof( StoreVector<,,> ), typeof( LoadVectorPair<,,,> ), typeof( StoreVectorPair<,,,> ), typeof( CopyVector<,> ),
 		typeof( ScalarFloat<,,,,> ), typeof( FloatMulAdd4<,,,,,,> ), typeof( Each<,,,,,> ), typeof( FloatTestFlags<,,> ), typeof( FloatsTest<,,,> ),
 		typeof( FloatTestIf<,,,,> ), typeof( FloatsTestIf<,,,,,> ), typeof( FloatSelect<,,,,> ), typeof( SetVector<,,> ),
+		typeof( LaneOf<> ), typeof( ElementOf<,> ), typeof( EachFloat<,,,,,> ), typeof( LoadQuad<,,> ), typeof( StoreQuad<,,> ), typeof( LoadQuadPair<,,,> ),
+		typeof( StoreQuadPair<,,,> ), typeof( Pairwise<,,,,,> ), typeof( PairwiseAdd<,,,> ), typeof( Lengthen<,,,,,,> ), typeof( LengthenShift<,,,,,> ),
+		typeof( Widen<,,,,,,> ), typeof( NarrowHigh<,,,,,,> ), typeof( NarrowShift<,,,,,,,,,> ), typeof( PairLong<,,,,,> ), typeof( Permute<,,,,,> ),
+		typeof( ExtractVector<,,,,> ), typeof( Duplicate<,,,> ), typeof( InsertElement<,,,,> ), typeof( ConvertScalar<,,> ),
 	];
 
 	[SkipHotload]
 	private static readonly HashSet<Type> _mergingNodes =
 	[
 		typeof( MoveKeep<,,,> ), typeof( BitfieldInsert<,,,,> ), typeof( Each<,,,,,> ), typeof( BeforeIndex<,> ), typeof( AfterIndex<,> ),
+		typeof( EachFloat<,,,,,> ), typeof( Lengthen<,,,,,,> ), typeof( NarrowHigh<,,,,,,> ), typeof( NarrowShift<,,,,,,,,,> ), typeof( PairLong<,,,,,> ),
+		typeof( InsertElement<,,,,> ), typeof( InsertRegister<,,,> ), typeof( MoveToVectorTop<,> ),
 	];
 
 	public record struct Access( ulong Read, ulong Set, ulong Lost, ulong Touched );
@@ -86,6 +95,7 @@ public static class KeptRegisters
 	{
 		public ulong Known;
 		public ulong Unsaved;
+		public ulong Needed;
 		public Access Access;
 		public bool IsHot;
 		public bool IsMeasuring;
@@ -117,17 +127,17 @@ public static class KeptRegisters
 		return access with { Set = access.Set & ~lost, Lost = lost, Touched = access.Touched | lost };
 	}
 
-	public static Type Apply( Type type, in Inst inst, bool isHot, ulong unsaved, ref ulong known )
+	public static Type Apply( Type type, in Inst inst, bool isHot, ulong unsaved, ulong needed, ref ulong known )
 	{
 		Access access = Measure( type, inst, isHot );
 		if ( !inst.Op.IsShared )
 		{
-			Scan scan = new() { Known = known, Unsaved = unsaved, IsHot = isHot };
+			Scan scan = new() { Known = known, Unsaved = unsaved, Needed = needed, IsHot = isHot };
 			type = Visit( type, inst, true, false, ref scan );
-			known |= scan.Access.Read;
+			known = known & ~access.Set | scan.Access.Read & ~access.Set | scan.Access.Set;
 		}
 
-		known = (known | access.Set) & ~access.Lost;
+		known &= ~access.Lost;
 		return type;
 	}
 
@@ -188,7 +198,7 @@ public static class KeptRegisters
 	private static Type Place( Type type, Mark mark, Kind kind, bool isCertain, bool isMerging, ref Scan scan )
 	{
 		(int register, bool isTarget) = mark;
-		bool isKept = kind is Kind.Integer or Kind.Float && register < FloatStart;
+		bool isKept = kind != Kind.Unknown && register < FloatStart;
 		ulong bit = kind == Kind.Unknown ? Both( register ) : Bit( register, kind != Kind.Integer );
 		bool isKnown = (scan.Known & bit) != 0;
 		if ( scan.IsMeasuring )
@@ -206,11 +216,17 @@ public static class KeptRegisters
 
 		if ( !isKept || !isKnown && !isTarget && !isCertain )
 			return MakePlace( register );
-		if ( !isTarget )
+
+		Type slot = (kind == Kind.Integer ? _integerSlots : _floatSlots)[register];
+		if ( (scan.Needed & bit) == 0 && !(isKnown && (!isTarget || isMerging)) )
+			return TypeTree.Make( slot, typeof( Written ) );
+		if ( isTarget )
+			scan.Access.Set |= bit;
+		else
 			scan.Access.Read |= bit;
 
 		bool isUnsaved = isTarget && (scan.Unsaved & bit) != 0 && (isKnown || !isMerging);
 		Type state = isUnsaved ? typeof( Held ) : isKnown ? typeof( Known ) : isTarget ? typeof( Written ) : typeof( Fetched );
-		return TypeTree.Make( (kind == Kind.Float ? _floatSlots : _integerSlots)[register], state );
+		return TypeTree.Make( slot, state );
 	}
 }

@@ -6,19 +6,19 @@ namespace Emulotl.Switch;
 public struct Nothing : IOp
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) { }
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) { }
 }
 
 public struct JumpTo<K> : IOp where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.PC = K.Of( ref i );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.PC = K.Of( ref i );
 }
 
 public struct JumpIf<Q, K> : IOp where Q : struct, ICondition where K : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		if ( Q.Holds( t, x, v, ref i ) )
 			t.PC = K.Of( ref i );
@@ -28,7 +28,7 @@ public struct JumpIf<Q, K> : IOp where Q : struct, ICondition where K : struct, 
 public struct CallTo<K, R> : IOp where K : struct, INumber where R : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		x[30] = R.Of( ref i );
 		t.PC = K.Of( ref i );
@@ -38,13 +38,13 @@ public struct CallTo<K, R> : IOp where K : struct, INumber where R : struct, INu
 public struct JumpRegister<N> : IOp where N : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => t.PC = N.Read( x, ref i );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => t.PC = N.Read( x, ref i );
 }
 
 public struct CallRegister<N, R> : IOp where N : struct, IIndex where R : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong target = N.Read( x, ref i );
 		x[30] = R.Of( ref i );
@@ -55,7 +55,7 @@ public struct CallRegister<N, R> : IOp where N : struct, IIndex where R : struct
 public struct SupervisorCall<K, R> : IOp where K : struct, INumber where R : struct, INumber
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		t.PendingCall = (int)K.Of( ref i );
 		t.PC = R.Of( ref i );
@@ -64,7 +64,7 @@ public struct SupervisorCall<K, R> : IOp where K : struct, INumber where R : str
 
 public struct Undefined<K, R> : IShared where K : struct, INumber where R : struct, INumber
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => throw new GuestFault( $"Undefined instruction {K.Of( ref i ):X8}", R.Of( ref i ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => throw new GuestFault( $"Undefined instruction {K.Of( ref i ):X8}", R.Of( ref i ) );
 }
 
 public interface ISystemRegister
@@ -118,20 +118,20 @@ public struct FixedRegister<T> : ISystemRegister where T : struct, IConst
 public struct ReadSystem<R, D> : IOp where R : struct, ISystemRegister where D : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => D.Write( x, ref i, R.Get( t ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => D.Write( x, ref i, R.Get( t ) );
 }
 
 public struct WriteSystem<R, D> : IOp where R : struct, ISystemRegister where D : struct, IIndex
 {
 	[MethodImpl( AggressiveInlining )]
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i ) => R.Set( t, D.Read( x, ref i ) );
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i ) => R.Set( t, D.Read( x, ref i ) );
 }
 
 public struct ZeroCacheLine<D> : IShared where D : struct, IIndex
 {
 	public const int LineSize = 64;
 
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		ulong address = D.Read( x, ref i ) & ~(ulong)(LineSize - 1);
 		for ( ulong offset = 0; offset < LineSize; offset += 8 )
@@ -141,7 +141,7 @@ public struct ZeroCacheLine<D> : IShared where D : struct, IIndex
 
 public struct InvalidateCode<D, K> : IShared where D : struct, IIndex where K : struct, INumber
 {
-	public static void Run( ArmThread t, ulong[] x, ulong[] v, ref Frame i )
+	public static void Run( ArmThread t, ulong[] x, Float4[] v, ref Frame i )
 	{
 		t.CodeWritten = D.Read( x, ref i );
 		t.PC = K.Of( ref i );

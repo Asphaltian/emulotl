@@ -4,14 +4,18 @@
 
 @inherits Panel
 
-<root class="side-tabs">
+<root class="side-tabs" @ref=List>
 	@for ( int i = 0; i < Labels.Length; i++ )
 	{
 		int tab = i;
 		<div class="@TabClass( tab )" onclick=@(() => Clicked?.Invoke( tab ))>
 			<SelectionRing Active=@(IsFocused( tab )) />
 			<div class="side-tab-mark" />
-			@Labels[tab]
+			<Label Tokenize=@Labels[tab].StartsWith( '#' ) Text=@Labels[tab] class="side-tab-label" />
+			@if ( Counts != null && Counts[tab] > 0 )
+			{
+				<div class="side-tab-count">@Counts[tab]</div>
+			}
 		</div>
 	}
 </root>
@@ -19,9 +23,24 @@
 @code
 {
 	[Parameter] public string[] Labels { get; set; } = [];
+	[Parameter] public int[] Counts { get; set; }
 	[Parameter] public int Selected { get; set; }
 	[Parameter] public bool Focused { get; set; }
 	[Parameter] public Action<int> Clicked { get; set; }
+
+	private Panel List { get; set; }
+
+	private int _shown;
+
+	public override void Tick()
+	{
+		base.Tick();
+		if ( _shown == Selected )
+			return;
+
+		_shown = Selected;
+		ScrollFade.ShowRow( List, Selected, Labels.Length );
+	}
 
 	private bool IsFocused( int tab ) => Focused && Selected == tab && FocusInput.UseGamepad;
 
@@ -29,5 +48,5 @@
 		+ (Selected == tab ? " selected" : "")
 		+ (IsFocused( tab ) ? " focused" : "");
 
-	protected override int BuildHash() => HashCode.Combine( Labels, Selected, Focused, FocusInput.UseGamepad );
+	protected override int BuildHash() => HashCode.Combine( Labels, Counts, Selected, Focused, FocusInput.UseGamepad );
 }

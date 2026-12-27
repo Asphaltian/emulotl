@@ -13,7 +13,12 @@
 			@for ( int i = 0; i < _labels.Count; i++ )
 			{
 				int index = i;
-				<ListRow Label=@_labels[index] On=@(index == _chosen) Focused=@(index == _selected) Hovered=@(() => Hover( index )) Clicked=@(() => Choose( index )) />
+				<ListRow IsLiteral=@(!_labels[index].StartsWith( '#' ))
+					Label=@_labels[index]
+					Mark=@MarkOf( index )
+					Focused=@(index == _selected)
+					Hovered=@(() => Hover( index ))
+					Clicked=@(() => Choose( index )) />
 			}
 		</div>
 		<ScrollFade />
@@ -22,23 +27,39 @@
 
 @code
 {
+	private enum Kind
+	{
+		Actions,
+		Single,
+		Multiple
+	}
+
 	public bool IsOpen { get; private set; }
 
 	private Panel List { get; set; }
 
+	private Kind _kind;
 	private string _title;
 	private IReadOnlyList<string> _labels = [];
-	private int _chosen;
+	private HashSet<int> _chosen = [];
 	private int _selected;
+	private int _version;
 	private Action<int> _choose;
 	private bool _isScrollPending;
 
-	public void Open( string title, IReadOnlyList<string> labels, int chosen, Action<int> choose )
+	public void Open( string title, IReadOnlyList<string> labels, int chosen, Action<int> choose ) => Open( Kind.Single, title, labels, [chosen], choose );
+
+	public void OpenMultiple( string title, IReadOnlyList<string> labels, HashSet<int> chosen, Action<int> toggle ) => Open( Kind.Multiple, title, labels, chosen, toggle );
+
+	public void OpenActions( string title, IReadOnlyList<string> labels, Action<int> choose ) => Open( Kind.Actions, title, labels, [], choose );
+
+	private void Open( Kind kind, string title, IReadOnlyList<string> labels, HashSet<int> chosen, Action<int> choose )
 	{
+		_kind = kind;
 		_title = title;
 		_labels = labels;
 		_chosen = chosen;
-		_selected = chosen;
+		_selected = kind == Kind.Single ? chosen.First() : 0;
 		_choose = choose;
 		_isScrollPending = true;
 		IsOpen = true;
@@ -49,6 +70,17 @@
 	{
 		IsOpen = false;
 		Sound.Play( UiSound.Close );
+	}
+
+	public void Update( MenuInput input )
+	{
+		if ( input.Nav.Up ) Move( -1 );
+		if ( input.Nav.Down ) Move( 1 );
+
+		if ( input.Accept )
+			Accept();
+		else if ( input.Back )
+			Close();
 	}
 
 	public void Move( int step )
@@ -64,12 +96,34 @@
 
 	public void Accept() => Choose( _selected );
 
+	private string MarkOf( int index )
+	{
+		bool isChosen = _chosen.Contains( index );
+		return _kind switch
+		{
+			Kind.Single => isChosen ? "/ui/radio-on.svg" : "/ui/radio-off.svg",
+			Kind.Multiple => isChosen ? "/ui/check-on.svg" : "/ui/check-off.svg",
+			_ => null
+		};
+	}
+
 	private void Choose( int index )
 	{
-		_chosen = index;
+		_selected = index;
+		if ( _kind == Kind.Multiple )
+		{
+			if ( !_chosen.Remove( index ) )
+				_chosen.Add( index );
+			_version++;
+			Sound.Play( _chosen.Contains( index ) ? UiSound.ToggleOn : UiSound.ToggleOff );
+		}
+		else
+		{
+			IsOpen = false;
+			Sound.Play( UiSound.Press );
+		}
+
 		_choose( index );
-		IsOpen = false;
-		Sound.Play( UiSound.Press );
 	}
 
 	private void Hover( int index )
@@ -95,5 +149,5 @@
 		ScrollFade.ShowRow( List, _selected, _labels.Count );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( IsOpen, _title, _labels, _chosen, _selected );
+	protected override int BuildHash() => HashCode.Combine( IsOpen, _kind, _title, _labels, _version, _selected );
 }

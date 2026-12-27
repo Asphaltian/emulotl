@@ -1,0 +1,45 @@
+@import "/UI/Styles/Theme.scss";
+
+SoftwarePicker
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+
+	SoftwareGrid { right: 521px; }
+
+	.page-button
+	{
+		width: 360px;
+		height: 108px;
+	}
+}
+
+.picker-divider
+{
+	position: absolute;
+	right: 516px;
+	top: 79px;
+	bottom: 97px;
+	width: 1px;
+	background-color: $rule;
+}
+
+.picker-side
+{
+	position: absolute;
+	right: 78px;
+	bottom: 157px;
+	width: 360px;
+	flex-direction: column;
+	align-items: center;
+	gap: 28px;
+}
+
+.picker-count
+{
+	font-size: 28px;
+	color: $text-secondary;
+}

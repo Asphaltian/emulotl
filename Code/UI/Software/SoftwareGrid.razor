@@ -1,0 +1,229 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root>
+	<div class="software-scroll" @ref=ScrollArea>
+		<div class="software-cards" style="height: @(ContentHeight)px;">
+			<div class="software-caption" style="width: @(GridWidth)px;">
+				<Label Tokenize=@false Text=@Note />
+				<div>@Caption</div>
+			</div>
+			@for ( int i = FirstVisible; i < LastVisible; i++ )
+			{
+				int index = i;
+				GameEntry game = Games[index];
+				<SoftwareCard @key=@game.Path
+					Game=@game
+					Size=@CardSize
+					Left=@LeftOf( index )
+					Top=@TopOf( index )
+					AreaWidth=@(GridWidth + EdgeLeft * 2f)
+					ShowTitleOnTop=@ShowsTitleOnTop( index )
+					Selected=@(Focused && _selection == index)
+					Launching=@(Launching && _selection == index)
+					Mark=@MarkOf( game )
+					OnActivate=@(() => ActivateWithMouse( index )) />
+			}
+		</div>
+	</div>
+	@if ( Games.Count == 0 )
+	{
+		<div class="software-status">@Status</div>
+	}
+</root>
+
+@code
+{
+	private const float EdgeLeft = 24f;
+	private const float CardGap = 16f;
+	private const float GridTop = 74f;
+	private const float GridBottom = 48f;
+	private const float ViewHeight = 904f;
+	private const float SelectionMargin = 20f;
+	private const float ScrollRate = 18f;
+	private const float ScrollEpsilon = 0.5f;
+
+	[Parameter] public IReadOnlyList<GameEntry> Games { get; set; } = [];
+	[Parameter] public float CardSize { get; set; } = 244f;
+	[Parameter] public string Caption { get; set; }
+	[Parameter] public string Note { get; set; }
+	[Parameter] public string Status { get; set; }
+	[Parameter] public bool Focused { get; set; } = true;
+	[Parameter] public bool Launching { get; set; }
+	[Parameter] public bool Blocked { get; set; }
+	[Parameter] public ICollection<string> Checked { get; set; }
+	[Parameter] public int CheckedCount { get; set; }
+	[Parameter] public Action Touched { get; set; }
+	[Parameter] public Action Activated { get; set; }
+
+	private Panel ScrollArea { get; set; }
+
+	private IReadOnlyList<GameEntry> _shownGames;
+	private string _selectedPath;
+	private int _selection;
+	private int _titleDirection = 1;
+	private float _width = 1690f;
+	private float _scroll;
+	private float _scrollTarget;
+	private bool _isGliding;
+
+	public GameEntry SelectedGame => _selection >= 0 && _selection < Games.Count ? Games[_selection] : null;
+
+	private float CardStride => CardSize + CardGap;
+	private int Columns => Math.Max( 1, (int)((_width - EdgeLeft + CardGap) / CardStride) );
+	private int Rows => (Games.Count + Columns - 1) / Columns;
+	private float GridWidth => Columns * CardStride - CardGap;
+	private float ContentHeight => GridTop + Rows * CardStride - CardGap + GridBottom;
+	private float MaxScroll => MathF.Max( 0f, ContentHeight - ViewHeight );
+	private int FirstVisible => Math.Max( 0, (int)((_scroll - GridTop) / CardStride) - 1 ) * Columns;
+	private int LastVisible => Math.Min( Games.Count, FirstVisible + ((int)MathF.Ceiling( ViewHeight / CardStride ) + 2) * Columns );
+
+	private float LeftOf( int index ) => EdgeLeft + index % Columns * CardStride;
+
+	private float TopOf( int index ) => GridTop + index / Columns * CardStride;
+
+	private string MarkOf( GameEntry game ) => Checked is null ? null : Checked.Contains( game.Path ) ? "/ui/check-on.svg" : "/ui/check-off.svg";
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		if ( _shownGames == Games )
+			return;
+
+		_shownGames = Games;
+		_selection = Math.Max( 0, Games.ToList().FindIndex( game => game.Path == _selectedPath ) );
+		_selectedPath = SelectedGame?.Path;
+		ShowSelection();
+	}
+
+	public override void Tick()
+	{
+		base.Tick();
+		if ( ScrollArea is null || Box.Rect.Width <= 0f )
+			return;
+
+		_width = MathF.Round( Box.Rect.Width * ScaleFromScreen );
+		if ( Blocked || Launching || FocusInput.IsSuspended )
+			return;
+
+		if ( _isGliding )
+			Glide();
+		else
+			FollowScroll();
+	}
+
+	public bool MoveHorizontal( int direction )
+	{
+		if ( Games.Count == 0 )
+			return false;
+
+		if ( _selection < 0 )
+		{
+			SelectFirstVisible();
+			return true;
+		}
+
+		int next = _selection + direction;
+		if ( next < 0 || next >= Games.Count || next / Columns != _selection / Columns )
+			return false;
+
+		Select( next );
+		return true;
+	}
+
+	public void MoveVertical( int direction )
+	{
+		if ( Games.Count == 0 )
+			return;
+
+		_titleDirection = direction;
+		if ( _selection < 0 )
+		{
+			SelectFirstVisible();
+			return;
+		}
+
+		int next = _selection + direction * Columns;
+		bool isInLastRow = next / Columns == Rows - 1;
+		if ( next >= 0 && (next < Games.Count || isInLastRow) )
+			Select( Math.Min( next, Games.Count - 1 ) );
+	}
+
+	private void Select( int index )
+	{
+		if ( index == _selection )
+			return;
+
+		_selection = index;
+		_selectedPath = SelectedGame?.Path;
+		ShowSelection();
+		Sound.Play( UiSound.Move );
+	}
+
+	private void SelectFirstVisible()
+	{
+		int row = Math.Max( 0, (int)((_scroll - GridTop) / CardStride) );
+		Select( Math.Clamp( row * Columns, 0, Games.Count - 1 ) );
+	}
+
+	private void ActivateWithMouse( int index )
+	{
+		FocusInput.SetMouse();
+		Touched?.Invoke();
+		_titleDirection = TopOf( index ) + CardSize * 0.5f - _scroll >= ViewHeight * 0.5f ? 1 : -1;
+		bool wasSelected = Focused && _selection == index;
+		if ( !wasSelected )
+			Select( index );
+		if ( wasSelected || Checked != null )
+			Activated?.Invoke();
+	}
+
+	private bool ShowsTitleOnTop( int index )
+	{
+		int row = index / Columns;
+		return row > 0 && (row == Rows - 1 || _titleDirection > 0);
+	}
+
+	private void ShowSelection()
+	{
+		float top = TopOf( Math.Max( 0, _selection ) );
+		float bottom = top + CardSize;
+		_scrollTarget = _scroll;
+		if ( _selection < Columns )
+			_scrollTarget = 0f;
+		else if ( _selection / Columns == Rows - 1 )
+			_scrollTarget = MaxScroll;
+		else if ( top - SelectionMargin < _scroll )
+			_scrollTarget = top - SelectionMargin;
+		else if ( bottom + SelectionMargin > _scroll + ViewHeight )
+			_scrollTarget = bottom + SelectionMargin - ViewHeight;
+		_isGliding = true;
+	}
+
+	private void Glide()
+	{
+		float next = _scroll.LerpTo( _scrollTarget, Time.Delta * ScrollRate );
+		_isGliding = MathF.Abs( next - _scrollTarget ) >= ScrollEpsilon;
+		_scroll = (_isGliding ? next : _scrollTarget).Clamp( 0f, MaxScroll );
+		ScrollArea.ScrollTo( new Vector2( 0f, _scroll * ScrollArea.ScaleToScreen ) );
+	}
+
+	private void FollowScroll()
+	{
+		float scroll = (ScrollArea.ScrollOffset.y / ScrollArea.ScaleToScreen).Clamp( 0f, MaxScroll );
+		if ( MathF.Abs( scroll - _scroll ) < ScrollEpsilon )
+			return;
+
+		_titleDirection = Math.Sign( scroll - _scroll );
+		_scroll = scroll;
+		FocusInput.SetMouse();
+		_selection = -1;
+	}
+
+	protected override int BuildHash() => HashCode.Combine(
+		HashCode.Combine( Games, CardSize, Caption, Note, Status, Checked, CheckedCount ),
+		HashCode.Combine( _selection, _titleDirection, (int)_scroll, _width, Focused, Launching, Blocked ) );
+}

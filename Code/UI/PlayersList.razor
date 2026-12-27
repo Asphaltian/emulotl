@@ -4,25 +4,25 @@
 
 @inherits PanelComponent
 
-@if (IsShown)
+@if ( IsShown )
 {
 	<root class="@(IsExpanded ? "expanded" : "")">
-		@for (int i = 0; i < SlotCount; i++)
+		@for ( int i = 0; i < SlotCount; i++ )
 		{
-			var slot = i;
-			var player = PlayerAt(slot);
+			int slot = i;
+			SessionPlayer player = PlayerAt( slot );
 			<div class="player @(player != null ? "filled" : "empty") @(player?.IsLocal == true ? "local" : "")">
-				<div class="avatar" style="@AvatarStyle(player)"></div>
+				<div class="avatar" style="@AvatarStyle( player )"></div>
 				<div class="info">
 					<div class="tag">P@(slot + 1)</div>
-					@if (player != null)
+					@if ( player != null )
 					{
 						<div class="name">@player.DisplayName</div>
 					}
 				</div>
 			</div>
 		}
-		@if (Net.Spectators.Count > 0)
+		@if ( Net.Spectators.Count > 0 )
 		{
 			<div class="player filled">
 				<div class="avatar spectators">
@@ -45,23 +45,23 @@
 	private bool IsExpanded => PauseMenu.Current?.IsVisible == true;
 	private int SlotCount => Net?.PlayerCap ?? 0;
 
-	private static SessionPlayer PlayerAt(int slot) =>
-		Net?.Players.FirstOrDefault(p => p.Slot == slot);
+	private static SessionPlayer PlayerAt( int slot ) =>
+		Net?.Players.FirstOrDefault( player => player.Slot == slot );
 
-	private static string AvatarStyle(SessionPlayer player) =>
+	private static string AvatarStyle( SessionPlayer player ) =>
 		player != null ? $"background-image: url( avatar:{player.SteamId} )" : "background-image: none";
 
 	protected override int BuildHash()
 	{
 		var net = Net;
-		if (net == null)
+		if ( net == null )
 			return 0;
 
-		int hash = HashCode.Combine(IsShown, IsExpanded, SlotCount);
-		for (int i = 0; i < net.Players.Count; i++)
-			hash = HashCode.Combine(hash, net.Players[i].Slot, net.Players[i].SteamId, net.Players[i].DisplayName);
-		for (int i = 0; i < net.Spectators.Count; i++)
-			hash = HashCode.Combine(hash, net.Spectators[i].SteamId, net.Spectators[i].DisplayName, net.IsSpectator);
+		int hash = HashCode.Combine( IsShown, IsExpanded, SlotCount );
+		for ( int i = 0; i < net.Players.Count; i++ )
+			hash = HashCode.Combine( hash, net.Players[i].Slot, net.Players[i].SteamId, net.Players[i].DisplayName );
+		for ( int i = 0; i < net.Spectators.Count; i++ )
+			hash = HashCode.Combine( hash, net.Spectators[i].SteamId, net.Spectators[i].DisplayName, net.IsSpectator );
 		return hash;
 	}
 }

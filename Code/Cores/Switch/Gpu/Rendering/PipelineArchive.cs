@@ -6,21 +6,6 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 {
 	private const uint Version = 1;
 
-	private enum RecordKind : byte
-	{
-		Shader,
-		Batch,
-		Compute,
-		Target,
-		MultisampledTarget,
-		Fill,
-		GeometryBatch,
-		Jumps,
-		SharedMemory,
-		Merge,
-		Feedback,
-	}
-
 	private readonly Dictionary<TranslatedShader, int> _shaders = new();
 	private readonly Dictionary<Pipeline, int> _pipelines = new();
 	private int _pipelineCount;
@@ -33,119 +18,31 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 		if ( !files.FileExists( path ) )
 			return true;
 
-		List<TranslatedShader> shaders = new();
-		List<Pipeline> known = new();
-		FeedbackLayout feedback = null;
-		uint[] jumps = [];
-		int sharedMemory = 0;
+		using Stream stream = files.OpenRead( path );
+		using BinaryReader source = new( stream );
+		PipelineArchiveReader reader = new( source, cache, pipelines );
 		try
 		{
-			using Stream stream = files.OpenRead( path );
-			using BinaryReader reader = new( stream );
-			if ( reader.ReadUInt32() != Version )
+			if ( source.ReadUInt32() != Version )
 				return true;
 
 			while ( stream.Position < stream.Length )
-			{
-				RecordKind kind = (RecordKind)reader.ReadByte();
-				if ( kind == RecordKind.Merge )
-				{
-					MergeCount++;
-					continue;
-				}
-
-				if ( kind == RecordKind.Jumps )
-				{
-					jumps = new uint[reader.ReadInt32()];
-					for ( int i = 0; i < jumps.Length; i++ )
-						jumps[i] = reader.ReadUInt32();
-					continue;
-				}
-
-				if ( kind == RecordKind.Feedback )
-				{
-					uint[] words = new uint[FeedbackLayout.WordCount];
-					for ( int i = 0; i < words.Length; i++ )
-						words[i] = reader.ReadUInt32();
-					feedback = cache.GetFeedback( words );
-					continue;
-				}
-
-				if ( kind == RecordKind.SharedMemory )
-				{
-					sharedMemory = reader.ReadInt32();
-					continue;
-				}
-
-				if ( kind == RecordKind.Shader )
-				{
-					ShaderStage stage = (ShaderStage)reader.ReadByte();
-					shaders.Add( cache.Add( stage, reader.ReadBytes( reader.ReadInt32() ), jumps, default ) );
-					jumps = [];
-					continue;
-				}
-
-				if ( kind == RecordKind.Compute )
-				{
-					Vector3Int size = new( reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32() );
-					ComputeMemory memory = new( reader.ReadInt32(), sharedMemory );
-					pipelines.Get( cache.Add( ShaderStage.Compute, reader.ReadBytes( reader.ReadInt32() ), jumps, memory ), size );
-					jumps = [];
-					sharedMemory = 0;
-					pipelines.KeepBatch();
-					continue;
-				}
-
-				if ( kind is RecordKind.Target or RecordKind.MultisampledTarget )
-				{
-					Pipeline pipeline = known[reader.ReadInt32()];
-					ImageFormat color = (ImageFormat)reader.ReadInt32();
-					ImageFormat depth = (ImageFormat)reader.ReadInt32();
-					bool areLines = reader.ReadBoolean();
-					pipeline.AddTarget( new PipelineTarget( color, depth, areLines, kind == RecordKind.Target ? 1 : reader.ReadByte() ) );
-					continue;
-				}
-
-				if ( kind == RecordKind.Fill )
-				{
-					known.Add( pipelines.Get( new FillState( reader.ReadUInt32(), reader.ReadBoolean(), reader.ReadUInt32(), reader.ReadUInt32() ) ) );
-					pipelines.KeepBasics();
-					continue;
-				}
-
-				int count = reader.ReadInt32();
-				for ( int i = 0; i < count; i++ )
-				{
-					TranslatedShader vertex = shaders[reader.ReadInt32()];
-					TranslatedShader geometry = kind == RecordKind.GeometryBatch ? ReadOptional( reader, shaders ) : null;
-					TranslatedShader pixel = ReadOptional( reader, shaders );
-					known.Add( pipelines.Get( PipelineState.Read( reader, vertex, geometry, pixel, feedback ) ).Pipeline );
-				}
-
-				feedback = null;
-				pipelines.KeepBatch();
-			}
+				reader.ReadRecord();
 		}
 		catch ( Exception ex ) when ( ex is EndOfStreamException or ArgumentOutOfRangeException )
 		{
 			EmuLog.Write( LogCategory.Video, LogLevel.Error, $"{path} is damaged: {ex.Message}" );
-			MergeCount = 0;
 			return false;
 		}
 
-		for ( int i = 0; i < shaders.Count; i++ )
-			_shaders[shaders[i]] = i;
-		for ( int i = 0; i < known.Count; i++ )
-			_pipelines[known[i]] = i;
-		_pipelineCount = known.Count;
+		for ( int i = 0; i < reader.Shaders.Count; i++ )
+			_shaders[reader.Shaders[i]] = i;
+		for ( int i = 0; i < reader.Pipelines.Count; i++ )
+			_pipelines[reader.Pipelines[i]] = i;
+		_pipelineCount = reader.Pipelines.Count;
+		MergeCount = reader.MergeCount;
 		_hasFile = true;
 		return true;
-	}
-
-	private static TranslatedShader ReadOptional( BinaryReader reader, List<TranslatedShader> shaders )
-	{
-		int index = reader.ReadInt32();
-		return index < 0 ? null : shaders[index];
 	}
 
 	public void Write( List<ShaderProgram[]> batches )
@@ -208,13 +105,13 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 
 		if ( feedback is not null )
 		{
-			writer.Write( (byte)RecordKind.Feedback );
+			writer.Write( (byte)PipelineRecord.Feedback );
 			foreach ( uint word in feedback.Words )
 				writer.Write( word );
 		}
 
 		bool hasGeometry = pipelines.Any( pipeline => pipeline.State.Geometry is not null );
-		writer.Write( (byte)(hasGeometry ? RecordKind.GeometryBatch : RecordKind.Batch) );
+		writer.Write( (byte)(hasGeometry ? PipelineRecord.GeometryBatch : PipelineRecord.Batch) );
 		writer.Write( pipelines.Length );
 		foreach ( Pipeline pipeline in pipelines )
 		{
@@ -235,7 +132,7 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 			return;
 
 		byte[] records = new byte[count];
-		Array.Fill( records, (byte)RecordKind.Merge );
+		Array.Fill( records, (byte)PipelineRecord.Merge );
 		using Stream stream = files.OpenForWriting( path, FileMode.Append );
 		stream.Write( records );
 	}
@@ -257,7 +154,7 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 
 	private void Add( BinaryWriter writer, Pipeline pipeline, PipelineTarget target )
 	{
-		writer.Write( (byte)(target.Samples == 1 ? RecordKind.Target : RecordKind.MultisampledTarget) );
+		writer.Write( (byte)(target.Samples == 1 ? PipelineRecord.Target : PipelineRecord.MultisampledTarget) );
 		writer.Write( _pipelines[pipeline] );
 		writer.Write( (int)target.Color );
 		writer.Write( (int)target.Depth );
@@ -268,7 +165,7 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 
 	private void AddFill( BinaryWriter writer, Pipeline pipeline, in FillState fill )
 	{
-		writer.Write( (byte)RecordKind.Fill );
+		writer.Write( (byte)PipelineRecord.Fill );
 		writer.Write( fill.ColorMask );
 		writer.Write( fill.HasDepth );
 		writer.Write( fill.StencilMask );
@@ -281,11 +178,11 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 		AddJumps( writer, program.Source );
 		if ( program.Source.Memory.Shared > 0 )
 		{
-			writer.Write( (byte)RecordKind.SharedMemory );
+			writer.Write( (byte)PipelineRecord.SharedMemory );
 			writer.Write( program.Source.Memory.Shared );
 		}
 
-		writer.Write( (byte)RecordKind.Compute );
+		writer.Write( (byte)PipelineRecord.Compute );
 		writer.Write( program.Size.x );
 		writer.Write( program.Size.y );
 		writer.Write( program.Size.z );
@@ -299,7 +196,7 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 		if ( shader.Jumps.Length == 0 )
 			return;
 
-		writer.Write( (byte)RecordKind.Jumps );
+		writer.Write( (byte)PipelineRecord.Jumps );
 		writer.Write( shader.Jumps.Length );
 		foreach ( uint jump in shader.Jumps )
 			writer.Write( jump );
@@ -311,7 +208,7 @@ public sealed class PipelineArchive( BaseFileSystem files, string path )
 			return;
 
 		AddJumps( writer, shader );
-		writer.Write( (byte)RecordKind.Shader );
+		writer.Write( (byte)PipelineRecord.Shader );
 		writer.Write( (byte)shader.Stage );
 		writer.Write( shader.Code.Length );
 		writer.Write( shader.Code );

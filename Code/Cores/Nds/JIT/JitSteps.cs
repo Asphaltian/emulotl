@@ -59,7 +59,7 @@ public static class JitSteps
 	private static int Reg( ulong a, int shift ) => (int)((a >> shift) & 0xF);
 
 	[MethodImpl( MethodImplOptions.AggressiveInlining )]
-	private static bool At( long s, ulong a ) => ((uint)s & 0xFFFF) == (uint)(a & 0xFF);
+	public static bool At( long s, ulong a ) => ((uint)s & 0xFFFF) == (uint)(a & 0xFF);
 
 	[MethodImpl( MethodImplOptions.AggressiveInlining )]
 	private static long Finish( long s, ulong a, int next, int cycles )
@@ -143,135 +143,155 @@ public static class JitSteps
 		return Finish( s, a );
 	}
 
-	[ActionGraphNode( "nds.jit.if" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long If( long s, ARM cpu, ulong a, ulong b )
+	public struct If : IJitStep
 	{
-		if ( !At( s, a ) || (((uint)b >> (int)(cpu.CPSR >> 28)) & 1) != 0 ) return s;
-		return Finish( s, a );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => (((uint)b >> (int)(cpu.CPSR >> 28)) & 1) != 0 ? s : Finish( s, a );
 	}
 
-	[ActionGraphNode( "nds.jit.skip" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Skip( long s, ARM cpu, ulong a, ulong b )
+	public struct Skip : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return Finish( s, a );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => Finish( s, a );
 	}
 
-	[ActionGraphNode( "nds.jit.mov" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Mov( long s, ARM cpu, ulong a, ulong b )
+	public struct Mov : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint y = Operand( cpu, a, b, ref psr );
-		return FinishLogic( s, cpu, a, (a & Invert) != 0 ? ~y : y, psr );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint y = Operand( cpu, a, b, ref psr );
+			return FinishLogic( s, cpu, a, (a & Invert) != 0 ? ~y : y, psr );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.and" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long And( long s, ARM cpu, ulong a, ulong b )
+	public struct And : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		uint y = Operand( cpu, a, b, ref psr );
-		return FinishLogic( s, cpu, a, x & ((a & Invert) != 0 ? ~y : y), psr );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			uint y = Operand( cpu, a, b, ref psr );
+			return FinishLogic( s, cpu, a, x & ((a & Invert) != 0 ? ~y : y), psr );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.eor" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Eor( long s, ARM cpu, ulong a, ulong b )
+	public struct Eor : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		return FinishLogic( s, cpu, a, x ^ Operand( cpu, a, b, ref psr ), psr );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			return FinishLogic( s, cpu, a, x ^ Operand( cpu, a, b, ref psr ), psr );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.orr" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Orr( long s, ARM cpu, ulong a, ulong b )
+	public struct Orr : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		return FinishLogic( s, cpu, a, x | Operand( cpu, a, b, ref psr ), psr );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			return FinishLogic( s, cpu, a, x | Operand( cpu, a, b, ref psr ), psr );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.add" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Add( long s, ARM cpu, ulong a, ulong b )
+	public struct Add : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		uint y = Operand( cpu, a, b, ref psr );
-		uint res = x + y;
-		return FinishArithmetic( s, cpu, a, res, psr, res < x, (x ^ res) & (y ^ res) );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			uint y = Operand( cpu, a, b, ref psr );
+			uint res = x + y;
+			return FinishArithmetic( s, cpu, a, res, psr, res < x, (x ^ res) & (y ^ res) );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.sub" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Sub( long s, ARM cpu, ulong a, ulong b )
+	public struct Sub : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		uint y = Operand( cpu, a, b, ref psr );
-		uint res = x - y;
-		return FinishArithmetic( s, cpu, a, res, psr, x >= y, (x ^ y) & (x ^ res) );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			uint y = Operand( cpu, a, b, ref psr );
+			uint res = x - y;
+			return FinishArithmetic( s, cpu, a, res, psr, x >= y, (x ^ y) & (x ^ res) );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.rsb" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Rsb( long s, ARM cpu, ulong a, ulong b )
+	public struct Rsb : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		uint y = Operand( cpu, a, b, ref psr );
-		uint res = y - x;
-		return FinishArithmetic( s, cpu, a, res, psr, y >= x, (y ^ x) & (y ^ res) );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			uint y = Operand( cpu, a, b, ref psr );
+			uint res = y - x;
+			return FinishArithmetic( s, cpu, a, res, psr, y >= x, (y ^ x) & (y ^ res) );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.adc" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Adc( long s, ARM cpu, ulong a, ulong b )
+	public struct Adc : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint psr = cpu.CPSR;
-		uint x = cpu.R[Reg( a, RnShift )];
-		uint y = Operand( cpu, a, b, ref psr );
-		if ( (a & Invert) != 0 ) y = ~y;
-		ulong wide = (ulong)x + y + ((psr >> 29) & 1);
-		uint res = (uint)wide;
-		return FinishArithmetic( s, cpu, a, res, psr, (wide >> 32) != 0, (x ^ res) & (y ^ res) );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint psr = cpu.CPSR;
+			uint x = cpu.R[Reg( a, RnShift )];
+			uint y = Operand( cpu, a, b, ref psr );
+			if ( (a & Invert) != 0 ) y = ~y;
+			ulong wide = (ulong)x + y + ((psr >> 29) & 1);
+			uint res = (uint)wide;
+			return FinishArithmetic( s, cpu, a, res, psr, (wide >> 32) != 0, (x ^ res) & (y ^ res) );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.mul" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Mul( long s, ARM cpu, ulong a, ulong b )
+	public struct Mul : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint res = cpu.R[Reg( a, RmShift )] * cpu.R[Reg( a, AmountShift )];
-		if ( (a & Accumulate) != 0 ) res += cpu.R[Reg( a, RnShift )];
-		return FinishLogic( s, cpu, a, res, cpu.CPSR );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint res = cpu.R[Reg( a, RmShift )] * cpu.R[Reg( a, AmountShift )];
+			if ( (a & Accumulate) != 0 ) res += cpu.R[Reg( a, RnShift )];
+			return FinishLogic( s, cpu, a, res, cpu.CPSR );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.mull" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long MulLong( long s, ARM cpu, ulong a, ulong b )
+	public struct MulLong : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint x = cpu.R[Reg( a, RmShift )];
-		uint y = cpu.R[Reg( a, AmountShift )];
-		ulong res = (a & SignExtend) != 0 ? (ulong)((long)(int)x * (int)y) : (ulong)x * y;
-		if ( (a & Accumulate) != 0 )
-			res += cpu.R[Reg( a, RnShift )] | ((ulong)cpu.R[Reg( a, RdShift )] << 32);
-		cpu.R[Reg( a, RnShift )] = (uint)res;
-		cpu.R[Reg( a, RdShift )] = (uint)(res >> 32);
-		if ( (a & SetFlags) != 0 )
-			cpu.CPSR = (cpu.CPSR & ~(FlagN | FlagZ)) | ((uint)(res >> 32) & FlagN) | (res == 0 ? FlagZ : 0);
-		return Finish( s, a );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint x = cpu.R[Reg( a, RmShift )];
+			uint y = cpu.R[Reg( a, AmountShift )];
+			ulong res = (a & SignExtend) != 0 ? (ulong)((long)(int)x * (int)y) : (ulong)x * y;
+			if ( (a & Accumulate) != 0 )
+				res += cpu.R[Reg( a, RnShift )] | ((ulong)cpu.R[Reg( a, RdShift )] << 32);
+			cpu.R[Reg( a, RnShift )] = (uint)res;
+			cpu.R[Reg( a, RdShift )] = (uint)(res >> 32);
+			if ( (a & SetFlags) != 0 )
+				cpu.CPSR = (cpu.CPSR & ~(FlagN | FlagZ)) | ((uint)(res >> 32) & FlagN) | (res == 0 ? FlagZ : 0);
+			return Finish( s, a );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.b" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Branch( long s, ARM cpu, ulong a, ulong b )
+	public struct Branch : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		if ( (a & CheckLink) != 0 && cpu.R[14] != (uint)(b >> 32) ) return cpu.NDS.JIT.Interpret( cpu, s );
-		if ( (a & Link) != 0 ) cpu.R[14] = (uint)b;
-		return Finish( s, a, (int)(a >> TargetShift) & 0xFF, Cycles( a ) );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			if ( (a & CheckLink) != 0 && cpu.R[14] != (uint)(b >> 32) ) return cpu.NDS.JIT.Interpret( cpu, s );
+			if ( (a & Link) != 0 ) cpu.R[14] = (uint)b;
+			return Finish( s, a, (int)(a >> TargetShift) & 0xFF, Cycles( a ) );
+		}
 	}
 
 	[MethodImpl( MethodImplOptions.AggressiveInlining )]
@@ -351,87 +371,98 @@ public static class JitSteps
 		return FinishSlow( cpu, Index( a ), cpu.Cycles );
 	}
 
-	[ActionGraphNode( "nds.jit.ldr" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Ldr( long s, ARM cpu, ulong a, ulong b )
+	public struct Ldr : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint origin = (a & Absolute) != 0 ? 0 : cpu.R[Reg( a, RnShift )];
-		uint moved = origin + Offset( cpu, a, b );
-		uint addr = (a & PreIndex) != 0 ? moved : origin;
-		int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastRead32( addr, out uint val ) : ((ARMv5)cpu).FastRead32( addr, out val );
-		if ( cycles < 0 ) return LoadSlow( s, cpu, a, addr, moved, 4 );
-		if ( (a & Rotate) != 0 ) val = ARM.ROR( val, (addr & 3) << 3 );
-		return FinishLoad( s, cpu, a, moved, val, cycles );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint origin = (a & Absolute) != 0 ? 0 : cpu.R[Reg( a, RnShift )];
+			uint moved = origin + Offset( cpu, a, b );
+			uint addr = (a & PreIndex) != 0 ? moved : origin;
+			int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastRead32( addr, out uint val ) : ((ARMv5)cpu).FastRead32( addr, out val );
+			if ( cycles < 0 ) return LoadSlow( s, cpu, a, addr, moved, 4 );
+			if ( (a & Rotate) != 0 ) val = ARM.ROR( val, (addr & 3) << 3 );
+			return FinishLoad( s, cpu, a, moved, val, cycles );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.ldrh" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Ldrh( long s, ARM cpu, ulong a, ulong b )
+	public struct Ldrh : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint origin = cpu.R[Reg( a, RnShift )];
-		uint moved = origin + Offset( cpu, a, b );
-		uint addr = (a & PreIndex) != 0 ? moved : origin;
-		int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastRead16( addr, out uint val ) : ((ARMv5)cpu).FastRead16( addr, out val );
-		if ( cycles < 0 ) return LoadSlow( s, cpu, a, addr, moved, 2 );
-		return FinishLoad( s, cpu, a, moved, (a & SignExtend) != 0 ? (uint)(short)val : val, cycles );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint origin = cpu.R[Reg( a, RnShift )];
+			uint moved = origin + Offset( cpu, a, b );
+			uint addr = (a & PreIndex) != 0 ? moved : origin;
+			int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastRead16( addr, out uint val ) : ((ARMv5)cpu).FastRead16( addr, out val );
+			if ( cycles < 0 ) return LoadSlow( s, cpu, a, addr, moved, 2 );
+			return FinishLoad( s, cpu, a, moved, (a & SignExtend) != 0 ? (uint)(short)val : val, cycles );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.ldrb" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Ldrb( long s, ARM cpu, ulong a, ulong b )
+	public struct Ldrb : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint origin = cpu.R[Reg( a, RnShift )];
-		uint moved = origin + Offset( cpu, a, b );
-		uint addr = (a & PreIndex) != 0 ? moved : origin;
-		int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastRead8( addr, out uint val ) : ((ARMv5)cpu).FastRead8( addr, out val );
-		if ( cycles < 0 ) return LoadSlow( s, cpu, a, addr, moved, 1 );
-		return FinishLoad( s, cpu, a, moved, (a & SignExtend) != 0 ? (uint)(sbyte)val : val, cycles );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint origin = cpu.R[Reg( a, RnShift )];
+			uint moved = origin + Offset( cpu, a, b );
+			uint addr = (a & PreIndex) != 0 ? moved : origin;
+			int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastRead8( addr, out uint val ) : ((ARMv5)cpu).FastRead8( addr, out val );
+			if ( cycles < 0 ) return LoadSlow( s, cpu, a, addr, moved, 1 );
+			return FinishLoad( s, cpu, a, moved, (a & SignExtend) != 0 ? (uint)(sbyte)val : val, cycles );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.str" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Str( long s, ARM cpu, ulong a, ulong b )
+	public struct Str : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint origin = cpu.R[Reg( a, RnShift )];
-		uint moved = origin + Offset( cpu, a, b );
-		uint addr = (a & PreIndex) != 0 ? moved : origin;
-		uint val = cpu.R[Reg( a, RdShift )];
-		int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastWrite32( addr, val ) : ((ARMv5)cpu).FastWrite32( addr, val );
-		if ( cycles < 0 ) return StoreSlow( s, cpu, a, addr, moved, 4 );
-		return FinishStore( s, cpu, a, moved, cycles );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint origin = cpu.R[Reg( a, RnShift )];
+			uint moved = origin + Offset( cpu, a, b );
+			uint addr = (a & PreIndex) != 0 ? moved : origin;
+			uint val = cpu.R[Reg( a, RdShift )];
+			int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastWrite32( addr, val ) : ((ARMv5)cpu).FastWrite32( addr, val );
+			if ( cycles < 0 ) return StoreSlow( s, cpu, a, addr, moved, 4 );
+			return FinishStore( s, cpu, a, moved, cycles );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.strh" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Strh( long s, ARM cpu, ulong a, ulong b )
+	public struct Strh : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint origin = cpu.R[Reg( a, RnShift )];
-		uint moved = origin + Offset( cpu, a, b );
-		uint addr = (a & PreIndex) != 0 ? moved : origin;
-		ushort val = (ushort)cpu.R[Reg( a, RdShift )];
-		int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastWrite16( addr, val ) : ((ARMv5)cpu).FastWrite16( addr, val );
-		if ( cycles < 0 ) return StoreSlow( s, cpu, a, addr, moved, 2 );
-		return FinishStore( s, cpu, a, moved, cycles );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint origin = cpu.R[Reg( a, RnShift )];
+			uint moved = origin + Offset( cpu, a, b );
+			uint addr = (a & PreIndex) != 0 ? moved : origin;
+			ushort val = (ushort)cpu.R[Reg( a, RdShift )];
+			int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastWrite16( addr, val ) : ((ARMv5)cpu).FastWrite16( addr, val );
+			if ( cycles < 0 ) return StoreSlow( s, cpu, a, addr, moved, 2 );
+			return FinishStore( s, cpu, a, moved, cycles );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.strb" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Strb( long s, ARM cpu, ulong a, ulong b )
+	public struct Strb : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		uint origin = cpu.R[Reg( a, RnShift )];
-		uint moved = origin + Offset( cpu, a, b );
-		uint addr = (a & PreIndex) != 0 ? moved : origin;
-		byte val = (byte)cpu.R[Reg( a, RdShift )];
-		int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastWrite8( addr, val ) : ((ARMv5)cpu).FastWrite8( addr, val );
-		if ( cycles < 0 ) return StoreSlow( s, cpu, a, addr, moved, 1 );
-		return FinishStore( s, cpu, a, moved, cycles );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			uint origin = cpu.R[Reg( a, RnShift )];
+			uint moved = origin + Offset( cpu, a, b );
+			uint addr = (a & PreIndex) != 0 ? moved : origin;
+			byte val = (byte)cpu.R[Reg( a, RdShift )];
+			int cycles = (a & Arm7) != 0 ? ((ARMv4)cpu).FastWrite8( addr, val ) : ((ARMv5)cpu).FastWrite8( addr, val );
+			if ( cycles < 0 ) return StoreSlow( s, cpu, a, addr, moved, 1 );
+			return FinishStore( s, cpu, a, moved, cycles );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.bx" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Bx( long s, ARM cpu, ulong a, ulong b )
+	public struct Bx : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return Exchange( s, cpu, a, b );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => Exchange( s, cpu, a, b );
 	}
 
 	private static long Exchange( long s, ARM cpu, ulong a, ulong b )
@@ -442,11 +473,10 @@ public static class JitSteps
 		return Finish( s, a, Indirect, cycles );
 	}
 
-	[ActionGraphNode( "nds.jit.ldm" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Ldm( long s, ARM cpu, ulong a, ulong b )
+	public struct Ldm : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return LoadMultiple( s, cpu, a, b );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => LoadMultiple( s, cpu, a, b );
 	}
 
 	private static long LoadMultiple( long s, ARM cpu, ulong a, ulong b )
@@ -495,11 +525,10 @@ public static class JitSteps
 		return Finish( s, a, jumps ? Indirect : Index( a ) + 1, cycles );
 	}
 
-	[ActionGraphNode( "nds.jit.stm" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Stm( long s, ARM cpu, ulong a, ulong b )
+	public struct Stm : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return StoreMultiple( s, cpu, a, b );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => StoreMultiple( s, cpu, a, b );
 	}
 
 	private static long StoreMultiple( long s, ARM cpu, ulong a, ulong b )
@@ -538,19 +567,20 @@ public static class JitSteps
 		return Finish( s, a, Index( a ) + 1, cycles );
 	}
 
-	[ActionGraphNode( "nds.jit.mrs" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Mrs( long s, ARM cpu, ulong a, ulong b )
+	public struct Mrs : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		cpu.R[Reg( a, RdShift )] = cpu.CPSR;
-		return Finish( s, a );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b )
+		{
+			cpu.R[Reg( a, RdShift )] = cpu.CPSR;
+			return Finish( s, a );
+		}
 	}
 
-	[ActionGraphNode( "nds.jit.msr" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Msr( long s, ARM cpu, ulong a, ulong b )
+	public struct Msr : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return WriteStatus( s, cpu, a, (uint)b, (a & OperandMask) == Immediate ? (uint)(b >> 32) : cpu.R[Reg( a, RmShift )] );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => WriteStatus( s, cpu, a, (uint)b, (a & OperandMask) == Immediate ? (uint)(b >> 32) : cpu.R[Reg( a, RmShift )] );
 	}
 
 	private static long WriteStatus( long s, ARM cpu, ulong a, uint mask, uint val )
@@ -567,11 +597,10 @@ public static class JitSteps
 		return FinishSlow( cpu, Index( a ), Cycles( a ) );
 	}
 
-	[ActionGraphNode( "nds.jit.call" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Call( long s, ARM cpu, ulong a, ulong b )
+	public struct Call : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return CallHandler( s, cpu, a, b );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => CallHandler( s, cpu, a, b );
 	}
 
 	private static long CallHandler( long s, ARM cpu, ulong a, ulong b )
@@ -590,10 +619,9 @@ public static class JitSteps
 		return FinishSlow( cpu, Index( a ), cpu.Cycles );
 	}
 
-	[ActionGraphNode( "nds.jit.interpret" ), Pure, MethodImpl( MethodImplOptions.AggressiveInlining )]
-	public static long Interpret( long s, ARM cpu, ulong a, ulong b )
+	public struct Interpret : IJitStep
 	{
-		if ( !At( s, a ) ) return s;
-		return cpu.NDS.JIT.Interpret( cpu, s );
+		[MethodImpl( MethodImplOptions.AggressiveInlining )]
+		public static long Run( long s, ARM cpu, ulong a, ulong b ) => cpu.NDS.JIT.Interpret( cpu, s );
 	}
 }

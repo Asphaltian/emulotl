@@ -1,0 +1,94 @@
+@import "/UI/Styles/Page.scss";
+
+AllSoftwarePage
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 8;
+	background-color: $surface;
+	filter-tint: #ffffff;
+	transition: filter-tint 0.1s ease-out;
+
+	HeaderTabs, .page-rule, .page-title, .page-subtitle
+	{
+		opacity: 1;
+		transition: opacity 0.16s ease-out;
+	}
+
+	HeaderTabs:outro, .page-title:outro, .page-subtitle:outro { transition: opacity 0s; }
+	.page-title:intro, .page-subtitle:intro { opacity: 0; }
+
+	.software-content
+	{
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		filter-tint: #ffffff;
+		transition: filter-tint 0.16s ease-out;
+
+		&.hidden
+		{
+			opacity: 0;
+			filter-tint: rgba( 255, 255, 255, 0 );
+			pointer-events: none;
+			transition: filter-tint 0s;
+		}
+
+		&:outro { transition: filter-tint 0s; }
+	}
+
+	.software-cards { transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.09s; }
+
+	.software-card-title
+	{
+		transition: opacity 0.1s ease-out 0.14s;
+
+		&:outro { transition: opacity 0s; }
+	}
+
+	&.blocked .software-card-title
+	{
+		opacity: 0;
+		transition: opacity 0.1s ease-out;
+	}
+
+	.launching .software-card-title
+	{
+		opacity: 0;
+		transition: opacity 0.05s linear 0.25s;
+	}
+
+	&:intro
+	{
+		filter-tint: rgba( 255, 255, 255, 0 );
+
+		HeaderTabs, .page-rule, .software-card-title { opacity: 0; }
+		.software-content { filter-tint: rgba( 255, 255, 255, 0 ); }
+
+		.software-cards { transform: translateY( 24px ); }
+	}
+
+	&:outro
+	{
+		filter-tint: rgba( 255, 255, 255, 0 );
+		pointer-events: none;
+		transition: filter-tint 0.12s ease-out 0.08s;
+
+		HeaderTabs, .page-rule
+		{
+			opacity: 0;
+			transition: opacity 0.08s ease-out;
+		}
+
+		.software-content
+		{
+			filter-tint: rgba( 255, 255, 255, 0 );
+			transition: filter-tint 0.08s ease-out;
+		}
+	}
+}

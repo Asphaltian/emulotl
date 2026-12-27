@@ -1,0 +1,121 @@
+@using Sandbox.UI
+
+@namespace Emulotl
+
+@inherits Panel
+
+<root class="@(IsBlocked ? "blocked" : "")">
+	@if ( GroupTitle is null )
+	{
+		<HeaderTabs Labels=@TabLabels Selected=@_tab Clicked=@ClickTab />
+	}
+	else
+	{
+		<div class="page-title"><Label Tokenize=@GroupTitle.StartsWith( '#' ) Text=@GroupTitle /></div>
+		<div class="page-subtitle"><Label Tokenize=@false Text=@Groups.Subtitle /></div>
+	}
+	<div class="page-rule top" />
+	<div class="page-rule bottom" />
+
+	<div class="software-content @(_tab == SoftwareTab ? "" : "hidden")">
+		<SoftwareBrowser @ref=Browser Page=@this Games=@Games Chosen=@OnLaunch CanAdd=@true Launching=@Launching Blocked=@(IsBlocked || _tab != SoftwareTab) />
+	</div>
+	@if ( _tab == GroupsTabIndex )
+	{
+		<div class="software-content">
+			<GroupsTab @ref=Groups Page=@this Games=@Games Chosen=@OnLaunch Launching=@Launching Blocked=@IsBlocked />
+		</div>
+	}
+
+	<OptionDialog @ref=Options />
+	<QuestionDialog @ref=Question />
+</root>
+
+@code
+{
+	private const int SoftwareTab = 0;
+	private const int GroupsTabIndex = 1;
+
+	private static readonly string[] TabLabels = ["#allsoftware.software", "#allsoftware.groups"];
+
+	[Parameter] public List<GameEntry> Games { get; set; }
+	[Parameter] public bool Launching { get; set; }
+	[Parameter] public bool Blocked { get; set; }
+	[Parameter] public Action<GameEntry> OnLaunch { get; set; }
+	[Parameter] public Action OnClose { get; set; }
+
+	public OptionDialog Options { get; private set; }
+	public QuestionDialog Question { get; private set; }
+
+	private SoftwareBrowser Browser { get; set; }
+	private GroupsTab Groups { get; set; }
+
+	private int _tab;
+
+	public GameEntry SelectedGame => _tab == SoftwareTab ? Browser?.SelectedGame : Groups?.SelectedGame;
+
+	public HintSet Hints
+	{
+		get
+		{
+			if ( IsAsking || SelectedGame is null && _tab == SoftwareTab )
+				return new( Back: "#prompt.back", Accept: "#prompt.ok" );
+
+			return SelectedGame is null ? Groups?.Hints ?? default : new( "#prompt.details", "#prompt.back", "#prompt.start" );
+		}
+	}
+
+	private string GroupTitle => _tab == GroupsTabIndex ? Groups?.Title : null;
+	public bool IsAsking => Options is { IsOpen: true } || Question is { IsOpen: true };
+	private bool IsBlocked => Blocked || IsAsking;
+
+	public void Update( MenuInput input )
+	{
+		if ( Question.IsOpen )
+			Question.Update( input );
+		else if ( Options.IsOpen )
+			Options.Update( input );
+		else if ( input.PageStep != 0 && GroupTitle is null )
+			SelectTab( _tab + input.PageStep );
+		else if ( _tab == GroupsTabIndex )
+			Groups?.Update( input );
+		else
+			UpdateBrowser( input );
+	}
+
+	public void Close() => OnClose();
+
+	private void UpdateBrowser( MenuInput input )
+	{
+		if ( input.Nav.Any )
+			Browser.Navigate( input.Nav );
+
+		if ( input.Accept )
+			Browser.Accept();
+		else if ( input.Back && !Browser.GoBack() )
+			Close();
+	}
+
+	private void SelectTab( int tab )
+	{
+		if ( tab == _tab || tab < 0 || tab >= TabLabels.Length )
+			return;
+
+		_tab = tab;
+		if ( tab == SoftwareTab )
+		{
+			Groups = null;
+			Browser.Arrange();
+		}
+
+		Sound.Play( UiSound.Move );
+	}
+
+	private void ClickTab( int tab )
+	{
+		FocusInput.SetMouse();
+		SelectTab( tab );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( Games, Launching, IsBlocked, _tab, GroupTitle, Groups?.Subtitle );
+}

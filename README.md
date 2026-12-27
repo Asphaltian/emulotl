@@ -1,5 +1,5 @@
 <div align="center">
-  <img width="344" height="87" alt="sGBA logo" src="https://github.com/user-attachments/assets/c59e6aec-615c-4bdd-bda9-1a18eee31d40" />
+  <img width="344" alt="sGBA logo" src="https://github.com/user-attachments/assets/cca9bb4a-8a0d-4419-a654-cccbc61d18e7" />
 
   [Workshop] | [Discord] | [Contributing]
 </div>
@@ -12,7 +12,7 @@
 
 A multi-platform emulator for [s&box](https://github.com/Facepunch/sbox-public). Formerly known as sGBA.
 
-<img width="2559" height="1391" alt="Screenshot 2026-03-17 090036" src="https://github.com/user-attachments/assets/71c33906-8f89-4cb1-9578-e3523dda374f" />
+<img width="2559" height="1391" alt="Screenshot 2026-03-17 090036" src="https://github.com/user-attachments/assets/d0792088-a330-4f5a-a993-c47eea5bfef3" />
 
 ## Getting Started
 

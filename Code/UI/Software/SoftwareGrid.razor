@@ -45,7 +45,6 @@
 	private const float CardGap = 16f;
 	private const float GridTop = 74f;
 	private const float GridBottom = 48f;
-	private const float ViewHeight = 904f;
 	private const float SelectionMargin = 20f;
 	private const float ScrollRate = 18f;
 	private const float ScrollEpsilon = 0.5f;
@@ -70,6 +69,7 @@
 	private int _selection;
 	private int _titleDirection = 1;
 	private float _width = 1690f;
+	private float _height = 904f;
 	private float _scroll;
 	private float _scrollTarget;
 	private bool _isGliding;
@@ -81,9 +81,9 @@
 	private int Rows => (Games.Count + Columns - 1) / Columns;
 	private float GridWidth => Columns * CardStride - CardGap;
 	private float ContentHeight => GridTop + Rows * CardStride - CardGap + GridBottom;
-	private float MaxScroll => MathF.Max( 0f, ContentHeight - ViewHeight );
+	private float MaxScroll => MathF.Max( 0f, ContentHeight - _height );
 	private int FirstVisible => Math.Max( 0, (int)((_scroll - GridTop) / CardStride) - 1 ) * Columns;
-	private int LastVisible => Math.Min( Games.Count, FirstVisible + ((int)MathF.Ceiling( ViewHeight / CardStride ) + 2) * Columns );
+	private int LastVisible => Math.Min( Games.Count, FirstVisible + ((int)MathF.Ceiling( _height / CardStride ) + 2) * Columns );
 
 	private float LeftOf( int index ) => EdgeLeft + index % Columns * CardStride;
 
@@ -111,7 +111,7 @@
 		if ( ScrollArea is null || Box.Rect.Width <= 0f )
 			return;
 
-		_width = MathF.Round( Box.Rect.Width * ScaleFromScreen );
+		Measure();
 		if ( Blocked || Launching || FocusInput.IsSuspended )
 			return;
 
@@ -119,6 +119,19 @@
 			Glide();
 		else
 			FollowScroll();
+	}
+
+	private void Measure()
+	{
+		float width = MathF.Round( Box.Rect.Width * ScaleFromScreen );
+		float height = MathF.Round( Box.Rect.Height * ScaleFromScreen );
+		if ( width == _width && height == _height )
+			return;
+
+		_width = width;
+		_height = height;
+		if ( _selection >= 0 )
+			ShowSelection();
 	}
 
 	public bool MoveHorizontal( int direction )
@@ -179,7 +192,7 @@
 	{
 		FocusInput.SetMouse();
 		Touched?.Invoke();
-		_titleDirection = TopOf( index ) + CardSize * 0.5f - _scroll >= ViewHeight * 0.5f ? 1 : -1;
+		_titleDirection = TopOf( index ) + CardSize * 0.5f - _scroll >= _height * 0.5f ? 1 : -1;
 		bool wasSelected = Focused && _selection == index;
 		if ( !wasSelected )
 			Select( index );
@@ -204,8 +217,8 @@
 			_scrollTarget = MaxScroll;
 		else if ( top - SelectionMargin < _scroll )
 			_scrollTarget = top - SelectionMargin;
-		else if ( bottom + SelectionMargin > _scroll + ViewHeight )
-			_scrollTarget = bottom + SelectionMargin - ViewHeight;
+		else if ( bottom + SelectionMargin > _scroll + _height )
+			_scrollTarget = bottom + SelectionMargin - _height;
 		_isGliding = true;
 	}
 

@@ -2,14 +2,9 @@ namespace Emulotl;
 
 public static class PlayerData
 {
-	private const string Folder = "sgba";
+	private const string FormerFolder = "sgba";
 
-	public static BaseFileSystem Files
-	{
-		get
-		{
-			FileSystem.OrganizationData.CreateDirectory( Folder );
-			return FileSystem.OrganizationData.CreateSubSystem( Folder );
-		}
-	}
+	public static BaseFileSystem Files => FileSystem.OrganizationData.DirectoryExists( FormerFolder )
+		? FileSystem.OrganizationData.CreateSubSystem( FormerFolder )
+		: FileSystem.Data;
 }

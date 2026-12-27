@@ -29,6 +29,10 @@
 			}
 		</div>
 	</div>
+	@if ( Launching && Focused && SelectedGame != null )
+	{
+		<GameCover Game=@SelectedGame class="launch-art" style=@LaunchArtStyle />
+	}
 	@if ( Games.Count == 0 )
 	{
 		<div class="software-status">@Status</div>
@@ -84,6 +88,8 @@
 	private float LeftOf( int index ) => EdgeLeft + index % Columns * CardStride;
 
 	private float TopOf( int index ) => GridTop + index / Columns * CardStride;
+
+	private string LaunchArtStyle => $"left: {LeftOf( _selection )}px; top: {TopOf( _selection ) - _scroll}px; width: {CardSize}px; height: {CardSize}px;";
 
 	private string MarkOf( GameEntry game ) => Checked is null ? null : Checked.Contains( game.Path ) ? "/ui/check-on.svg" : "/ui/check-off.svg";
 

@@ -39,6 +39,8 @@ AllSoftwarePage
 			transition: filter-tint 0s;
 		}
 
+		&.launching { z-index: 5; }
+
 		&:outro { transition: filter-tint 0s; }
 	}
 

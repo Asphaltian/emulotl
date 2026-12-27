@@ -17,12 +17,12 @@
 	<div class="page-rule top" />
 	<div class="page-rule bottom" />
 
-	<div class="software-content @(_tab == SoftwareTab ? "" : "hidden")">
+	<div class="@ContentClass @(_tab == SoftwareTab ? "" : "hidden")">
 		<SoftwareBrowser @ref=Browser Page=@this Games=@Games Chosen=@OnLaunch CanAdd=@true Launching=@Launching Blocked=@(IsBlocked || _tab != SoftwareTab) />
 	</div>
 	@if ( _tab == GroupsTabIndex )
 	{
-		<div class="software-content">
+		<div class="@ContentClass">
 			<GroupsTab @ref=Groups Page=@this Games=@Games Chosen=@OnLaunch Launching=@Launching Blocked=@IsBlocked />
 		</div>
 	}
@@ -51,6 +51,8 @@
 	private GroupsTab Groups { get; set; }
 
 	private int _tab;
+
+	private string ContentClass => Launching ? "software-content launching" : "software-content";
 
 	public GameEntry SelectedGame => _tab == SoftwareTab ? Browser?.SelectedGame : Groups?.SelectedGame;
 

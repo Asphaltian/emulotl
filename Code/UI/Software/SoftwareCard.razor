@@ -7,10 +7,6 @@
 <root class="@RootClass" style="left: @(Left)px; top: @(Top)px; width: @(Size)px; height: @(Size)px;" onclick=@(() => OnActivate?.Invoke())>
 	<SelectionRing Active=@Selected Gap=@(4f) />
 	<GameCover Game=@Game class="software-card-face" />
-	@if ( Launching )
-	{
-		<GameCover Game=@Game class="launch-art" />
-	}
 	@if ( Mark != null )
 	{
 		<SvgPanel Src=@Mark class="software-card-mark" />
